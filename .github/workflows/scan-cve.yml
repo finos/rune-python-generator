@@ -1,3 +1,4 @@
+
 # workflows/cve-scanning.yml
 
 name: CVE Scanning for Maven
@@ -16,9 +17,7 @@ concurrency:
 
 permissions:
   contents: read
-  security-events: write
 
-  
 jobs:
   depchecktest:
     runs-on: ubuntu-latest
@@ -31,29 +30,48 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Build with Maven
-        run: mvn -B clean package -DskipTests
-        working-directory: .
-      - name: Depcheck
-        uses: dependency-check/Dependency-Check_Action@main
-        id: Depcheck
-        env:
-          JAVA_HOME: /opt/jdk
 
+      # Before the build, which the update does not need, so the scan has NVD
+      # data even when the build fails. A failed update does not fail the job;
+      # the summary below reports it. Only runs on main save the data.
+      - name: NVD data
+        id: nvd
+        uses: REGnosys/github-actions/owasp/nvd-data@v2.2.0
         with:
-          project: ${{github.repository}}
-          path: '.'
-          format: 'HTML'
-          args: >
-            --suppression ./allow-list.xml
-            --failOnCVSS 7
-            --enableRetired
-            --exclude **/*-javadoc.jar 
-            --exclude **/*-sources.jar
-            --out ./reports
-      - name: Upload Test results
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+
+      - name: Build with Maven
+        id: build
+        if: ${{ !cancelled() && steps.nvd.outcome != 'skipped' }}
+        run: mvn -B clean package -DskipTests
+
+      # Scans the dependencies the pom declares, which are the ones the shaded
+      # jar bundles, and uploads the report as the Depcheck report artifact.
+      - name: Depcheck
+        id: depcheck
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: REGnosys/github-actions/owasp/scan@v2.2.0
         with:
-          name: Depcheck report
-          path:  ${{github.workspace}}/reports
+          name: ${{ github.repository }}
+          suppression-files: allow-list.xml
+          extra-args: -DenableRetired=true
+          report-name: Depcheck report
+          oss-index-username: ${{ secrets.OSS_INDEX_USERNAME }}
+          oss-index-token: ${{ secrets.OSS_INDEX_TOKEN }}
+
+      # Turns a stale NVD update or an OSS Index outage, which do not fail the
+      # job, into warnings on the run. !cancelled(), or the implicit success()
+      # would skip this step when a step failed.
+      - name: Summarise the run
+        if: ${{ !cancelled() }}
+        uses: REGnosys/github-actions/owasp/summarise@v2.2.0
+        with:
+          nvd-data: ${{ steps.nvd.outcome }}
+          nvd-update: ${{ steps.nvd.outputs.update-outcome }}
+          scans: |
+            rune-python-generator: ${{ steps.depcheck.outcome }}
+          steps: |
+            The build: ${{ steps.build.outcome }}
+          oss-index: |
+            rune-python-generator: ${{ steps.depcheck.outputs.oss-index-outcome }}
+          job-status: ${{ job.status }}
