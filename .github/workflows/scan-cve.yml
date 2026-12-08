@@ -1,5 +1,4 @@
-
-# workflows/cve-scanning.yml
+# workflows/scan-cve.yml
 
 name: CVE Scanning for Maven
 
@@ -31,9 +30,9 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      # Before the build, which the update does not need, so the scan has NVD
-      # data even when the build fails. A failed update does not fail the job;
-      # the summary below reports it. Only runs on main save the data.
+      # Before the build, which the update does not need. A failed update does
+      # not fail this step; the last step fails the run instead. Only runs on
+      # main save the data.
       - name: NVD data
         id: nvd
         uses: REGnosys/github-actions/owasp/nvd-data@v2.2.0
@@ -63,6 +62,7 @@ jobs:
       # job, into warnings on the run. !cancelled(), or the implicit success()
       # would skip this step when a step failed.
       - name: Summarise the run
+        id: summary
         if: ${{ !cancelled() }}
         uses: REGnosys/github-actions/owasp/summarise@v2.2.0
         with:
@@ -75,3 +75,13 @@ jobs:
           oss-index: |
             rune-python-generator: ${{ steps.depcheck.outputs.oss-index-outcome }}
           job-status: ${{ job.status }}
+
+      # The summary only warns, and no Slack post carries its status here, so
+      # fail the run on a stale NVD update or an OSS Index outage.
+      - name: Fail on a summarised problem
+        if: ${{ !cancelled() && steps.summary.outputs.status == 'failure' }}
+        env:
+          DETAILS: ${{ steps.summary.outputs.details }}
+        run: |
+          echo "::error::$DETAILS"
+          exit 1
