@@ -1,0 +1,21 @@
+namespace rosetta_dsl.test.functions.dispatch_empty_case : <"generate Python unit tests from Rosetta.">
+
+enum DayCountFractionEnum:
+    ACT_360
+    ACT_365
+    ACT_ACT
+
+func DayCountBasis: <"Return the day count basis for the day count fraction.">
+    inputs:
+        dcf DayCountFractionEnum (1..1)
+        year int (0..1)
+    output:
+        basis int (1..1)
+
+func DayCountBasis(dcf: DayCountFractionEnum -> ACT_360):
+    set basis: 360
+
+func DayCountBasis(dcf: DayCountFractionEnum -> ACT_365):
+    set basis: 365
+
+func DayCountBasis(dcf: DayCountFractionEnum -> ACT_ACT):
