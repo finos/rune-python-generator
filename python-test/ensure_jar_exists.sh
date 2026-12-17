@@ -5,13 +5,21 @@
 #
 
 
-# Function to ensure the generator JAR exists, building it if necessary
+# Function to ensure the generator JAR exists and is up to date, building it if necessary
 function ensure_jar_exists {
     local PROJECT_ROOT="$1"
     local JAR_PATH="$2"
+    local REBUILD=""
 
     if [[ ! -f "$JAR_PATH" ]]; then
         echo "Could not find generator jar at: $JAR_PATH"
+        REBUILD=1
+    elif [[ -n "$(find "$PROJECT_ROOT/src/main" "$PROJECT_ROOT/pom.xml" -type f -newer "$JAR_PATH" -print -quit)" ]]; then
+        echo "Generator sources are newer than the jar at: $JAR_PATH"
+        REBUILD=1
+    fi
+
+    if [[ -n "$REBUILD" ]]; then
         echo "Building with maven..."
         if ! (cd "$PROJECT_ROOT" && mvn clean package -DskipTests); then # Added skipTests to speed up
             echo "Maven build failed - exiting."
