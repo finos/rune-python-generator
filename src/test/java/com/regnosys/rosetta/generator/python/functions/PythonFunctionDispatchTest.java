@@ -157,4 +157,77 @@ public class PythonFunctionDispatchTest {
         // cyclic error occurs).
         assertTrue(classAIndex != -1 && classBIndex != -1, "Both classes should be generated");
     }
+
+    // -------------------------------------------------------------------------
+    // Dispatch case docstrings
+    // -------------------------------------------------------------------------
+
+    /**
+     * Each dispatch case's docstring lists the main function's parameters,
+     * their descriptions and the return value, as the main function's does.
+     */
+    @Test
+    public void testDispatchCaseDocstringListsMainFunctionSignature() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            namespace test.dispatch
+
+            enum DayCountFractionEnum:
+                ACT_360
+                ACT_365
+                ACT_ACT
+
+            func DayCountBasis: <"Return the day count basis for the day count fraction.">
+                inputs:
+                    dcf DayCountFractionEnum (1..1) <"Day count fraction.">
+                    year int (0..1) <"Year, used by ACT/ACT.">
+                output:
+                    basis int (1..1) <"The corresponding basis.">
+
+            func DayCountBasis(dcf: DayCountFractionEnum -> ACT_360):
+                set basis: 360
+
+            func DayCountBasis(dcf: DayCountFractionEnum -> ACT_365): <"Actual/365 basis.">
+                alias fixed: 365
+                set basis: fixed
+            """);
+        String generatedPython = gf.get("src/test/dispatch/functions/DayCountBasis.py").toString();
+
+        String parametersAndReturns = """
+                Parameters
+                ----------
+                dcf : test.dispatch.DayCountFractionEnum.DayCountFractionEnum
+                Day count fraction.
+
+                year : int
+                Year, used by ACT/ACT.
+
+                Returns
+                -------
+                basis : int
+
+                \"""
+            """;
+
+        // Case without a description of its own
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            """
+            def _DayCountBasis_ACT_360(dcf: test.dispatch.DayCountFractionEnum.DayCountFractionEnum, year: int | None) -> int:
+                \"""
+
+            """ + parametersAndReturns);
+
+        // Case with a description of its own keeps it above the sections
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            """
+            def _DayCountBasis_ACT_365(dcf: test.dispatch.DayCountFractionEnum.DayCountFractionEnum, year: int | None) -> int:
+                \"""
+                Actual/365 basis.
+
+            """ + parametersAndReturns);
+
+        // No docstring in the file has an empty Parameters section or reports no return value
+        testUtils.assertGeneratedDoesNotContain(generatedPython, "No Return");
+        testUtils.assertGeneratedDoesNotContain(generatedPython, "----------\n    Returns");
+    }
 }
