@@ -91,6 +91,57 @@ public class PythonFunctionDispatchTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "    basis = 365");
     }
 
+    /**
+     * A dispatch case with no body is generated as a single native case, not as a second
+     * dispatcher over the same enum (#359).
+     */
+    @Test
+    public void testDispatchCaseWithNoBody() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            namespace com.test
+
+            enum DayCountFractionEnum:
+                ACT_360
+                ACT_365
+                ACT_ACT
+
+            func DayCountBasis: <"Return the day count basis for the day count fraction.">
+                inputs:
+                    dcf DayCountFractionEnum (1..1)
+                    year int (0..1)
+                output:
+                    basis int (1..1)
+
+            func DayCountBasis(dcf: DayCountFractionEnum -> ACT_360):
+                set basis: 360
+
+            func DayCountBasis(dcf: DayCountFractionEnum -> ACT_365):
+                set basis: 365
+
+            func DayCountBasis(dcf: DayCountFractionEnum -> ACT_ACT):
+            """);
+        String generatedPython = gf.get("src/com/test/functions/DayCountBasis.py").toString();
+
+        // The main function dispatches to the empty case like any other case
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            """
+                    case com.test.DayCountFractionEnum.DayCountFractionEnum.ACT_ACT:
+                        return _DayCountBasis_ACT_ACT(dcf, year)
+            """);
+
+        // The empty case is generated once, as a native case with the main function's inputs
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            "def _DayCountBasis_ACT_ACT(dcf: com.test.DayCountFractionEnum.DayCountFractionEnum, year: int | None) -> int:");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            "    basis = rune_execute_native('com.test.functions.DayCountBasis_ACT_ACT', dcf, year)");
+
+        // Only the main function dispatches, and no copies of the other cases are generated
+        assertTrue(generatedPython.indexOf("match dcf:") == generatedPython.lastIndexOf("match dcf:"),
+            "Only the main function should contain a match on the enum");
+        testUtils.assertGeneratedDoesNotContain(generatedPython, "__DayCountBasis_ACT_ACT_");
+    }
+
     // -------------------------------------------------------------------------
     // From PythonFunctionOrderTest
     // -------------------------------------------------------------------------
