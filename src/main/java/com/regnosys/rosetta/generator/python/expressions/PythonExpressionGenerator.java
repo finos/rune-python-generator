@@ -561,7 +561,7 @@ public final class PythonExpressionGenerator {
                 .collect(Collectors.joining(", "));
         String param = funcParams.isEmpty() ? "item" : funcParams;
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, funcExpr, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -627,7 +627,7 @@ public final class PythonExpressionGenerator {
         String accParam = func.getParameters().isEmpty() ? "a" : func.getParameters().get(0).getName();
         String itemParam = func.getParameters().size() < 2 ? "b" : func.getParameters().get(1).getName();
 
-        PythonExpressionScope subScope = scope.withReceiver(itemParam);
+        PythonExpressionScope subScope = closureScope(scope, func, itemParam);
         if (!func.getParameters().isEmpty()) {
             subScope = subScope.withShadow(func.getParameters().get(0), accParam);
         }
@@ -711,12 +711,22 @@ public final class PythonExpressionGenerator {
         return "rune_check_one_of(" + argument + ", necessity=True)";
     }
 
+    /**
+     * The scope of a closure's body. Only a closure without named parameters defines the implicit
+     * variable ({@code item}), as in the DSL's ImplicitVariableUtil; inside a closure with a named
+     * parameter, an attribute without a receiver keeps the enclosing receiver, such as the object
+     * a type condition validates.
+     */
+    private static PythonExpressionScope closureScope(PythonExpressionScope scope, InlineFunction function, String param) {
+        return function.getParameters().isEmpty() ? scope.withReceiver(param) : scope;
+    }
+
     private String generateFilterOperation(FilterOperation expr, PythonExpressionScope scope) {
         String argument = generateExpression(expr.getArgument(), scope);
         String param = expr.getFunction().getParameters().isEmpty() ? "item"
                 : expr.getFunction().getParameters().get(0).getName();
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, expr.getFunction(), param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -735,7 +745,7 @@ public final class PythonExpressionGenerator {
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
         String argument = generateExpression(expr.getArgument(), scope);
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -1223,7 +1233,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -1238,7 +1248,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -1255,7 +1265,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: rune_sorted(items, skip_none=True) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
