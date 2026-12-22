@@ -83,13 +83,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2"),) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)
@@ -153,13 +153,13 @@ public class PythonFunctionConditionTest {
                 _post_registry = {}
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"), _then_fn1, _else_fn1)
@@ -247,13 +247,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2"),) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)

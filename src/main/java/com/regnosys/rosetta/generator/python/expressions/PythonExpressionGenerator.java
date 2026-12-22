@@ -269,12 +269,7 @@ public final class PythonExpressionGenerator {
                 return generateFlattenOperation(flatten, scope);
             }
             case ListLiteral listLiteral -> {
-                if (listLiteral.getElements().isEmpty()) {
-                    return "None";
-                }
-                return "[" + listLiteral.getElements().stream()
-                        .map(arg -> generateExpression(arg, scope))
-                        .collect(Collectors.joining(", ")) + "]";
+                return generateListLiteral(listLiteral, scope);
             }
             case LastOperation last -> {
                 return generateLastOperation(last, scope);
@@ -486,6 +481,37 @@ public final class PythonExpressionGenerator {
                 """.formatted(currentId, ifThen, currentId, elseThen).stripIndent();
         ifCondBlocks.add(ifBlocks);
         return "if_cond_fn(%s, _then_fn%d, _else_fn%d)".formatted(ifExpr, currentId, currentId);
+    }
+
+    /**
+     * A list literal is flat, as Java's {@code MapperC.of} builds it: an element that is a list
+     * contributes its items, and an absent element contributes nothing. A literal of constants
+     * and constructors is written as it is, since none of its elements can be a list or absent.
+     */
+    private String generateListLiteral(ListLiteral listLiteral, PythonExpressionScope scope) {
+        List<RosettaExpression> elements = listLiteral.getElements();
+        if (elements.isEmpty()) {
+            return "None";
+        }
+        if (elements.stream().allMatch(PythonExpressionGenerator::isAlwaysSingleValue)) {
+            return "[" + elements.stream()
+                    .map(arg -> generateExpression(arg, scope))
+                    .collect(Collectors.joining(", ")) + "]";
+        }
+        String parts = elements.stream()
+                .map(arg -> cardinalityProvider.isMulti(arg)
+                        ? "*(" + generateExpression(arg, scope) + " or [])"
+                        : generateExpression(arg, scope))
+                .collect(Collectors.joining(", "));
+        return "[_rune_item for _rune_item in (" + parts + ",) if _rune_item is not None]";
+    }
+
+    private static boolean isAlwaysSingleValue(RosettaExpression expr) {
+        return expr instanceof RosettaIntLiteral
+                || expr instanceof RosettaConstructorExpression
+                || expr instanceof RosettaNumberLiteral
+                || expr instanceof RosettaStringLiteral
+                || expr instanceof RosettaBooleanLiteral;
     }
 
     /**
