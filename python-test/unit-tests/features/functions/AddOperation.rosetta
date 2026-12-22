@@ -15,3 +15,23 @@ func FilterQuantity:
         filteredQuantities Quantity (0..*)
 
     add filteredQuantities: quantities filter item -> unit = unit
+
+enum Colour:
+    RED
+    BLUE
+
+func AddEnum:
+    inputs:
+        colour Colour (0..1)
+    output:
+        colours Colour (0..*)
+
+    add colours: colour
+
+func AddEnumList:
+    inputs:
+        colourList Colour (0..*)
+    output:
+        colours Colour (0..*)
+
+    add colours: colourList

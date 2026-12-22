@@ -800,9 +800,7 @@ public final class PythonFunctionGenerator {
             throw new RuntimeException("Attribute type is null for " + rootName);
         }
 
-        if (attributeType instanceof RosettaEnumeration) {
-            writer.appendLine(rootName + ".extend(" + expression + ")");
-        } else if (isMany(operation)) {
+        if (isMany(operation)) {
             String path = (operation.getPath() == null) ? "" : "." + generateDottedPath(operation.getPath());
             writer.appendLine("rune_add_to_list(" + rootName + path + ", " + expression + ")");
         } else {
