@@ -35,3 +35,28 @@ func AddEnumList:
         colours Colour (0..*)
 
     add colours: colourList
+
+type Holder:
+    name string (0..1)
+    items string (0..*)
+    quantities Quantity (0..*)
+
+func AddToCopy:
+    inputs:
+        h0 Holder (1..1)
+        x string (1..1)
+    output:
+        h Holder (1..1)
+
+    set h: h0
+    add h -> items: x
+
+func AddModelToCopy:
+    inputs:
+        h0 Holder (1..1)
+        q Quantity (1..1)
+    output:
+        h Holder (1..1)
+
+    set h: h0
+    add h -> quantities: q

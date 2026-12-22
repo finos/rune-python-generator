@@ -802,7 +802,16 @@ public final class PythonFunctionGenerator {
 
         if (isMany(operation)) {
             String path = (operation.getPath() == null) ? "" : "." + generateDottedPath(operation.getPath());
-            writer.appendLine("rune_add_to_list(" + rootName + path + ", " + expression + ")");
+            String target = rootName + path;
+            if (operation.getPath() != null && !scope.isInitialized(target)) {
+                // The preamble creates the list only for a new output. After a whole-object set,
+                // the list may be absent; add creates it, as Java's builders do.
+                writer.appendLine("if " + target + " is None:");
+                writer.indent();
+                writer.appendLine(target + " = rune_cow([])");
+                writer.unindent();
+            }
+            writer.appendLine("rune_add_to_list(" + target + ", " + expression + ")");
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (operation.getPath() != null) {
