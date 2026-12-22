@@ -86,7 +86,7 @@ public class PythonFunctionConditionTest {
                     return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
 
                 def _else_fn1():
-                    return True
+                    return None
 
                 def _then_fn0():
                     return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")])
@@ -156,7 +156,7 @@ public class PythonFunctionConditionTest {
                     return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
 
                 def _else_fn1():
-                    return True
+                    return None
 
                 def _then_fn0():
                     return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
@@ -250,7 +250,7 @@ public class PythonFunctionConditionTest {
                     return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")])
 
                 def _else_fn1():
-                    return True
+                    return None
 
                 def _then_fn0():
                     return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")])

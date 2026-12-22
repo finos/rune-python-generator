@@ -21,3 +21,50 @@ func ConditionalNested:
         else if param > 5
         then "Medium"
         else "Low"
+
+// A missing else is the same as `else empty`.
+func IfThenNoElse:
+    inputs:
+        val int(1..1)
+    output:
+        result int(0..1)
+    set result:
+        if val > 0 then val
+
+func IfThenNoElseList:
+    inputs:
+        val int(1..1)
+    output:
+        result int(0..*)
+    set result:
+        if val > 0 then val
+
+// Inside extract the generator writes the conditional as inline lambdas, by a separate code path.
+func IfThenNoElseInExtract:
+    inputs:
+        val int(1..1)
+    output:
+        result int(0..1)
+    set result:
+        val extract (if item > 0 then item)
+
+// In a condition, an empty result means that the condition does not apply, so validation passes.
+type IfThenNoElseCondition:
+    val int(1..1)
+    other int(0..1)
+    condition OtherRequiredWhenPositive:
+        if val > 0 then other exists
+
+// A conditional nested in the result of a condition is also part of that result.
+type IfThenNoElseNestedCondition:
+    val int(1..1)
+    other int(0..1)
+    condition OtherPositiveWhenPresent:
+        if val > 0 then (if other exists then other > 0)
+
+// A conditional used as a value inside a condition is empty, so exists is False.
+type IfThenNoElseValueInCondition:
+    val int(1..1)
+    other int(0..1)
+    condition PositiveWithOther:
+        (if val > 0 then other) exists

@@ -6,6 +6,7 @@ package com.regnosys.rosetta.generator.python.expressions;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -141,6 +142,14 @@ public final class PythonExpressionGenerator {
      * only runs once all modules have loaded, whichever module was imported first.
      */
     private Set<String> conditionImports = null;
+
+    /**
+     * The conditional expressions whose value is the result of the condition being generated: its
+     * expression, and the branches of a conditional in that position. Without an else, such a
+     * conditional gives True, so the condition passes when it doesn't apply, as an empty result
+     * does in Java. Anywhere else a missing else gives None.
+     */
+    private final Set<RosettaConditionalExpression> conditionResults = new HashSet<>();
 
     /**
      * True when generating code for a standalone file rather than for _bundle.py. A standalone
@@ -459,9 +468,7 @@ public final class PythonExpressionGenerator {
             // variable correctly. Pre-hoisted closures would not see it.
             String ifExpr = generateExpression(expr.getIf(), scope);
             String ifThen = generateExpression(expr.getIfthen(), scope);
-            String elseThen = (expr.getElsethen() != null && expr.isFull())
-                    ? generateExpression(expr.getElsethen(), scope)
-                    : "True";
+            String elseThen = generateElse(expr, scope);
             return "if_cond_fn(%s, lambda: %s, lambda: %s)".formatted(ifExpr, ifThen, elseThen);
         }
         // Top-level scope: assign ID before recursing into sub-expressions so that
@@ -469,9 +476,7 @@ public final class PythonExpressionGenerator {
         int currentId = generatedFunctionCounter++;
         String ifExpr = generateExpression(expr.getIf(), scope);
         String ifThen = generateExpression(expr.getIfthen(), scope);
-        String elseThen = (expr.getElsethen() != null && expr.isFull())
-                ? generateExpression(expr.getElsethen(), scope)
-                : "True";
+        String elseThen = generateElse(expr, scope);
         String ifBlocks = """
                 def _then_fn%d():
                     return %s
@@ -481,6 +486,27 @@ public final class PythonExpressionGenerator {
                 """.formatted(currentId, ifThen, currentId, elseThen).stripIndent();
         ifCondBlocks.add(ifBlocks);
         return "if_cond_fn(%s, _then_fn%d, _else_fn%d)".formatted(ifExpr, currentId, currentId);
+    }
+
+    /**
+     * A missing else is empty, as if {@code else empty} had been written, except where the
+     * conditional gives the result of a condition (see {@link #conditionResults}).
+     */
+    private String generateElse(RosettaConditionalExpression expr, PythonExpressionScope scope) {
+        if (expr.getElsethen() != null && expr.isFull()) {
+            return generateExpression(expr.getElsethen(), scope);
+        }
+        return conditionResults.contains(expr) ? "True" : "None";
+    }
+
+    private static void collectConditionResults(RosettaExpression expr, Set<RosettaConditionalExpression> results) {
+        if (expr instanceof RosettaConditionalExpression cond) {
+            results.add(cond);
+            collectConditionResults(cond.getIfthen(), results);
+            if (cond.isFull()) {
+                collectConditionResults(cond.getElsethen(), results);
+            }
+        }
     }
 
     private String generateFeatureCall(RosettaFeatureCall expr, PythonExpressionScope scope) {
@@ -1013,7 +1039,13 @@ public final class PythonExpressionGenerator {
      * @return The generated if-then-else or switch statement.
      */
     private String generateIfThenElseOrSwitch(Condition c) {
-        ExpressionResult result = generate(c.getExpression(), PythonExpressionScope.of("self"));
+        collectConditionResults(c.getExpression(), conditionResults);
+        ExpressionResult result;
+        try {
+            result = generate(c.getExpression(), PythonExpressionScope.of("self"));
+        } finally {
+            conditionResults.clear();
+        }
 
         PythonCodeWriter writer = new PythonCodeWriter();
         writer.indent();
