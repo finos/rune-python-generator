@@ -131,8 +131,8 @@ public class PythonObjectExpressionTest {
                     val = rune_cow(val)
 
 
-                    MyShortcut = (rune_resolve_attr(self, "val") + 5)
-                    result = (rune_resolve_attr(self, "MyShortcut") * 2)
+                    MyShortcut = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "val"), 5)
+                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "MyShortcut"), 2)
 
 
                     return result""");

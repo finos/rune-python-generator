@@ -319,7 +319,7 @@ public class PythonConditionalExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(bundle,
                 "if (caseValue := rune_resolve_attr(rune_resolve_attr(switchAttribute, \"PoweredVehicle\"), \"PetrolCar\")) is not None:\n            return _then_1(caseValue)");
         testUtils.assertGeneratedContainsExpectedString(bundle,
-                "return (15 * rune_resolve_attr(item, \"fuelCapacity\"))");
+                "return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(15, rune_resolve_attr(item, \"fuelCapacity\"))");
     }
 
     // -------------------------------------------------------------------------

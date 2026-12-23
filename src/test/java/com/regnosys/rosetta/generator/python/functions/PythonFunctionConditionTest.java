@@ -291,8 +291,8 @@ public class PythonFunctionConditionTest {
         String expected = """
                 a = rune_cow(a)
 
-                doubled = (rune_resolve_attr(self, "a") * 2)
-                quadrupled = (rune_resolve_attr(self, "doubled") * 2)
+                doubled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 2)
+                quadrupled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "doubled"), 2)
                 _pre_registry = {}
                 # conditions
 
@@ -303,7 +303,7 @@ public class PythonFunctionConditionTest {
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
-                tripled = (rune_resolve_attr(self, "a") * 3)
+                tripled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 3)
             """;
         testUtils.assertGeneratedContainsExpectedString(
             gf.get("src/com/rosetta/test/model/functions/PreConditionUsingAlias.py").toString(), expected);

@@ -79,7 +79,7 @@ public class PythonFunctionDefinitionTest {
                 number2 = rune_cow(number2)
 
 
-                result = (rune_resolve_attr(self, \"number1\") + rune_resolve_attr(self, \"number2\"))
+                result = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, \"number1\"), rune_resolve_attr(self, \"number2\"))
 
 
                 return result
@@ -131,7 +131,7 @@ public class PythonFunctionDefinitionTest {
                 value = rune_cow(value)
 
 
-                result = (rune_resolve_attr(self, "value") * 2)
+                result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "value"), 2)
 
 
                 return result
@@ -212,7 +212,7 @@ public class PythonFunctionDefinitionTest {
 
 
                 def _then_fn0():
-                    return (-1 * rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\"))
 
                 def _else_fn0():
                     return rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\")
@@ -268,7 +268,7 @@ public class PythonFunctionDefinitionTest {
 
 
                 def _then_fn0():
-                    return (rune_resolve_attr(self, "arg") * -1)
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "arg"), -1)
 
                 def _else_fn0():
                     return rune_resolve_attr(self, "arg")
@@ -298,7 +298,7 @@ public class PythonFunctionDefinitionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestPrecision.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
             "def TestPrecision() -> Decimal:");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = (Decimal('0.1') + Decimal('0.2'))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(Decimal('0.1'), Decimal('0.2'))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -378,25 +378,25 @@ public class PythonFunctionDefinitionTest {
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MIN), _then_fn5, _else_fn5)
 
                 def _then_fn3():
-                    return (rune_resolve_attr(self, "n1") / rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left / _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
 
                 def _else_fn3():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MAX), _then_fn4, _else_fn4)
 
                 def _then_fn2():
-                    return (rune_resolve_attr(self, "n1") * rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
 
                 def _else_fn2():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.DIVIDE), _then_fn3, _else_fn3)
 
                 def _then_fn1():
-                    return (rune_resolve_attr(self, "n1") - rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left - _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
 
                 def _else_fn1():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MULTIPLY), _then_fn2, _else_fn2)
 
                 def _then_fn0():
-                    return (rune_resolve_attr(self, "n1") + rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.SUBTRACT), _then_fn1, _else_fn1)
@@ -710,7 +710,7 @@ public class PythonFunctionDefinitionTest {
 
 
                     def _then_fn0():
-                        return (-1 * rune_resolve_attr(self, "arg"))
+                        return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, rune_resolve_attr(self, "arg"))
 
                     def _else_fn0():
                         return rune_resolve_attr(self, "arg")
@@ -824,7 +824,7 @@ public class PythonFunctionDefinitionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestAliasWithTypeOutput.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "c = ObjectBuilder(C)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "c.valueC = (rune_resolve_attr(self, \"Alias1\") * rune_resolve_attr(self, \"Alias2\"))");
+                "c.valueC = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, \"Alias1\"), rune_resolve_attr(self, \"Alias2\"))");
     }
 
     /**

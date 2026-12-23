@@ -959,7 +959,7 @@ public class PythonCollectionExpressionTest {
 
         String generatedPython = gf.get("src/com/test/functions/SumList.py").toString();
 
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (a + b), rune_resolve_attr(self, \"items\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"items\"))");
     }
 
     /**

@@ -31,7 +31,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce a, b [ a + b ]
                 """,
-                "functools.reduce(lambda a, b: (a + b), rune_resolve_attr(self, \"values\"))");
+                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"values\"))");
     }
 
     @Test
@@ -43,7 +43,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce a, b [ a - b ]
                 """,
-                "functools.reduce(lambda a, b: (a - b), rune_resolve_attr(self, \"values\"))");
+                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left - _right)(a, b), rune_resolve_attr(self, \"values\"))");
     }
 
     @Test
@@ -55,7 +55,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce acc, cur [ acc + cur ]
                 """,
-                "functools.reduce(lambda acc, cur: (acc + cur), rune_resolve_attr(self, \"values\"))");
+                "functools.reduce(lambda acc, cur: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(acc, cur), rune_resolve_attr(self, \"values\"))");
     }
 
     @Test
@@ -66,6 +66,6 @@ public class RosettaReduceOperationTest {
                     condition TotalPositive:
                         (vals reduce a, b [ a + b ]) > 0
                 """,
-                "functools.reduce(lambda a, b: (a + b), rune_resolve_attr(self, \"vals\"))");
+                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"vals\"))");
     }
 }

@@ -63,7 +63,7 @@ public class PythonArithmeticExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(((rune_all_elements((rune_resolve_attr(self, "a") * rune_resolve_attr(self, "b")), "=", 10) and rune_all_elements((rune_resolve_attr(self, "a") - rune_resolve_attr(self, "b")), "=", 3)) and rune_all_elements((rune_resolve_attr(self, "a") / rune_resolve_attr(self, "b")), "=", 2)), _then_fn0, _else_fn0)""");
+                        return if_cond_fn(((rune_all_elements((lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), rune_resolve_attr(self, "b")), "=", 10) and rune_all_elements((lambda _left, _right: None if _left is None or _right is None else _left - _right)(rune_resolve_attr(self, "a"), rune_resolve_attr(self, "b")), "=", 3)) and rune_all_elements((lambda _left, _right: None if _left is None or _right is None else _left / _right)(rune_resolve_attr(self, "a"), rune_resolve_attr(self, "b")), "=", 2)), _then_fn0, _else_fn0)""");
     }
 
     /**
@@ -98,7 +98,7 @@ public class PythonArithmeticExpressionTest {
                         def _else_fn0():
                             return False
 
-                        return if_cond_fn(rune_all_elements((rune_resolve_attr(self, "a") + rune_resolve_attr(self, "b")), "=", 3), _then_fn0, _else_fn0)""");
+                        return if_cond_fn(rune_all_elements((lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "a"), rune_resolve_attr(self, "b")), "=", 3), _then_fn0, _else_fn0)""");
     }
 
     // -------------------------------------------------------------------------

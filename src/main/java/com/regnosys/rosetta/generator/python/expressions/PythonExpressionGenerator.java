@@ -45,6 +45,7 @@ import com.regnosys.rosetta.rosetta.expression.OneOfOperation;
 import com.regnosys.rosetta.rosetta.expression.ReverseOperation;
 import com.regnosys.rosetta.rosetta.expression.ReduceOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaAbsentExpression;
+import com.regnosys.rosetta.rosetta.expression.ArithmeticOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaBinaryOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaBooleanLiteral;
 import com.regnosys.rosetta.rosetta.expression.RosettaConditionalExpression;
@@ -965,6 +966,11 @@ public final class PythonExpressionGenerator {
                 // x = y  — pairwise equality
                 return "rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
             }
+        } else if (expr instanceof ArithmeticOperation) {
+            // As in Rune (MapperMaths in Java), the result is absent when either operand is absent
+            return "(lambda _left, _right: None if _left is None or _right is None else _left "
+                    + expr.getOperator() + " _right)(" + generateExpression(expr.getLeft(), scope) + ", "
+                    + generateExpression(expr.getRight(), scope) + ")";
         } else {
             return switch (expr.getOperator()) {
                 case "=" -> "(" + generateExpression(expr.getLeft(), scope) + " == "

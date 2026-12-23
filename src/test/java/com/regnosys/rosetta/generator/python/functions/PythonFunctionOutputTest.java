@@ -248,7 +248,8 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestListFunction.py").toString();
 
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "item * rune_resolve_attr(self, \"multiplier\")");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            "(lambda _left, _right: None if _left is None or _right is None else _left * _right)(item, rune_resolve_attr(self, \"multiplier\"))");
     }
 
     /**
