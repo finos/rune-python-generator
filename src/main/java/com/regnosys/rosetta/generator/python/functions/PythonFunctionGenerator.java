@@ -237,7 +237,17 @@ public final class PythonFunctionGenerator {
         // 'match' body and should not default to native execution unless
         // explicitly forced via the annotation.
         return function.getOperations().isEmpty()
-            && !rosettaFunctionExtensions.handleAsEnumFunction(function);
+            && !isDispatcher(function);
+    }
+
+    /**
+     * Whether a function is generated as a dispatcher over its dispatch cases. Only the main
+     * function can be one: a dispatch case with no body has dispatch functions of the same name
+     * beside it too, but it is an ordinary case, as in the Java generator.
+     */
+    private boolean isDispatcher(Function function) {
+        return !(function instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch)
+            && rosettaFunctionExtensions.handleAsEnumFunction(function);
     }
 
 
@@ -278,7 +288,7 @@ public final class PythonFunctionGenerator {
         String conditions = generateConditions(function, expressionGenerator);
         String aliases = generateAlias(function, expressionGenerator);
         boolean isCodeImplementation = isCodeImplementation(function);
-        boolean isDispatcher = rosettaFunctionExtensions.handleAsEnumFunction(function);
+        boolean isDispatcher = isDispatcher(function);
         String operations;
         if (isDispatcher) {
             operations = generateDispatchLogic(function, pythonName, isCodeImplementation, context);
@@ -398,9 +408,14 @@ public final class PythonFunctionGenerator {
     }
 
     private String generateNativeFunctionCall(Function function, PythonCodeGeneratorContext context) {
-        String outputName = function.getOutput().getName();
+        // A dispatch case declares no inputs or output of its own: it has the main function's
+        String outputName = rosettaFunctionExtensions.getOutput(function).getName();
         String qualifiedName = context.getRuneQualifiedName(function);
-        String arguments = function.getInputs().stream()
+        if (function instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch spec) {
+            // Register a dispatch case under its own name, apart from the main function's
+            qualifiedName += "_" + EnumHelper.convertValue(spec.getValue().getValue());
+        }
+        String arguments = rosettaFunctionExtensions.getInputs(function).stream()
                 .map(RosettaNamed::getName)
                 .collect(Collectors.joining(", "));
 
@@ -579,7 +594,7 @@ public final class PythonFunctionGenerator {
                 namedRoots.add(spec.getValue().getEnumeration());
             }
         }
-        if (rosettaFunctionExtensions.handleAsEnumFunction(function)) {
+        if (isDispatcher(function)) {
             rosettaFunctionExtensions.getDispatchingFunctions(function).forEach(spec -> {
                 if (spec.getValue() != null && spec.getValue().getEnumeration() != null) {
                     namedRoots.add(spec.getValue().getEnumeration());
