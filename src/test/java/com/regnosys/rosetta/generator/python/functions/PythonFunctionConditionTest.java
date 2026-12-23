@@ -78,7 +78,8 @@ public class PythonFunctionConditionTest {
                 @rune_local_condition(_pre_registry)
                 def condition_0_Directiom():
                     item = self
-                    return (rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"min\") or rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"))
+                    _result = (rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"min\") or rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"))
+                    return True if _result is None else _result
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
@@ -171,7 +172,8 @@ public class PythonFunctionConditionTest {
                 @rune_local_condition(_post_registry)
                 def condition_0_Directiom():
                     item = self
-                    return (rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"min\") or rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"))
+                    _result = (rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"min\") or rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"))
+                    return True if _result is None else _result
                 # Execute all registered post-conditions
                 rune_execute_local_conditions(_post_registry, 'Post-condition')
 
@@ -237,12 +239,14 @@ public class PythonFunctionConditionTest {
                 @rune_local_condition(_pre_registry)
                 def condition_0_Directiom():
                     item = self
-                    return (rune_all_elements(rune_resolve_attr(self, "direction"), "=", "min") or rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"))
+                    _result = (rune_all_elements(rune_resolve_attr(self, "direction"), "=", "min") or rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"))
+                    return True if _result is None else _result
 
                 @rune_local_condition(_pre_registry)
                 def condition_1_PositiveNumbers():
                     item = self
-                    return (rune_all_elements(rune_resolve_attr(self, "in1"), ">", 0) and rune_all_elements(rune_resolve_attr(self, "in2"), ">", 0))
+                    _result = (rune_all_elements(rune_resolve_attr(self, "in1"), ">", 0) and rune_all_elements(rune_resolve_attr(self, "in2"), ">", 0))
+                    return True if _result is None else _result
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
@@ -299,7 +303,8 @@ public class PythonFunctionConditionTest {
                 @rune_local_condition(_pre_registry)
                 def condition_0_QuadrupledPositive():
                     item = self
-                    return rune_all_elements(rune_resolve_attr(self, "quadrupled"), ">", 0)
+                    _result = rune_all_elements(rune_resolve_attr(self, "quadrupled"), ">", 0)
+                    return True if _result is None else _result
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 

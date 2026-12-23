@@ -56,7 +56,7 @@ public class PythonObjectExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "f: Annotated[Foo, Foo.serializer(), Foo.validator()] = Field(..., description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "return rune_all_elements(rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
+                "_result = rune_all_elements(rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
     }
 
     // -------------------------------------------------------------------------

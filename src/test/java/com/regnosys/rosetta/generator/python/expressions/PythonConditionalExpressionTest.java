@@ -70,7 +70,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return True
 
-                    return if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -112,7 +113,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return rune_all_elements(rune_resolve_attr(self, "field2"), "=", 1)
 
-                    return if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -154,7 +156,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return rune_all_elements(rune_resolve_attr(self, "field2"), "=", 5)
 
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -196,7 +199,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return (not rune_attr_exists(rune_resolve_attr(self, "field2")))
 
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     // -------------------------------------------------------------------------
@@ -246,7 +250,8 @@ public class PythonConditionalExpressionTest {
                         else:
                             return _then_default()
 
-                    return _switch_fn_0()
+                    _result = _switch_fn_0()
+                    return True if _result is None else _result
             """);
     }
 

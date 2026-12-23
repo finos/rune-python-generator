@@ -33,6 +33,15 @@ from rosetta_dsl.test.expressions.conditional.IfThenNoElseNestedCondition import
 from rosetta_dsl.test.expressions.conditional.IfThenNoElseValueInCondition import (
     IfThenNoElseValueInCondition,
 )
+from rosetta_dsl.test.expressions.conditional.IfThenNoElseFunctionCondition import (
+    IfThenNoElseFunctionCondition,
+)
+from rosetta_dsl.test.expressions.conditional.functions.IfThenNoElseFunctionPreCondition import (
+    IfThenNoElseFunctionPreCondition,
+)
+from rosetta_dsl.test.expressions.conditional.AbsentFunctionCondition import (
+    AbsentFunctionCondition,
+)
 
 
 def test_conditional_value():
@@ -101,3 +110,28 @@ def test_if_then_without_else_as_value_in_condition():
 if __name__ == "__main__":
     test_conditional_value()
     test_conditional_nested()
+
+
+def test_condition_on_function_with_absent_result():
+    """A type condition that calls a function passes when the function's result is absent."""
+    IfThenNoElseFunctionCondition().validate_model()
+    IfThenNoElseFunctionCondition(other=2).validate_model()
+    with pytest.raises(ConditionViolationError):
+        IfThenNoElseFunctionCondition(other=-2).validate_model()
+
+
+def test_pre_condition_on_function_with_absent_result():
+    """A function pre-condition that calls a function passes when that function's result is absent."""
+    assert IfThenNoElseFunctionPreCondition(other=None) is None
+    assert IfThenNoElseFunctionPreCondition(other=2) == 2
+    with pytest.raises(ConditionViolationError):
+        IfThenNoElseFunctionPreCondition(other=-2)
+
+
+def test_condition_on_absent_function_output():
+    """A type condition passes when the function it calls returns an absent optional input."""
+    AbsentFunctionCondition().validate_model()
+    AbsentFunctionCondition(flag=True).validate_model()
+    with pytest.raises(ConditionViolationError):
+        AbsentFunctionCondition(flag=False).validate_model()
+

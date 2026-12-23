@@ -68,3 +68,38 @@ type IfThenNoElseValueInCondition:
     other int(0..1)
     condition PositiveWithOther:
         (if val > 0 then other) exists
+
+// A condition whose value is absent passes, as in Java, including when the value comes from a function.
+func PositiveWhenPresent:
+    inputs:
+        other int(0..1)
+    output:
+        valid boolean(0..1)
+    set valid:
+        if other exists then other > 0
+
+type IfThenNoElseFunctionCondition:
+    other int(0..1)
+    condition OtherPositive:
+        PositiveWhenPresent(other)
+
+func IfThenNoElseFunctionPreCondition:
+    inputs:
+        other int(0..1)
+    output:
+        result int(0..1)
+    condition OtherPositive:
+        PositiveWhenPresent(other)
+    set result: other
+
+func PassFlag:
+    inputs:
+        flag boolean(0..1)
+    output:
+        valid boolean(0..1)
+    set valid: flag
+
+type AbsentFunctionCondition:
+    flag boolean(0..1)
+    condition FlagHolds:
+        PassFlag(flag)

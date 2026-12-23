@@ -79,7 +79,7 @@ public class PythonCountOperationTest {
                     condition ThreeValues:
                         values count = 3
                 """,
-                "return rune_all_elements(" + COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"values\")), \"=\", 3)");
+                "_result = rune_all_elements(" + COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"values\")), \"=\", 3)");
     }
 
     /**

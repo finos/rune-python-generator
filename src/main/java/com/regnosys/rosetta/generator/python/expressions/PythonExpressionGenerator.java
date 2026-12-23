@@ -1098,7 +1098,9 @@ public final class PythonExpressionGenerator {
                 writer.appendLine("");
             }
         }
-        writer.appendLine("return " + result.expression());
+        // As in Java (getOrDefault(true)), a condition whose value is absent passes
+        writer.appendLine("_result = " + result.expression());
+        writer.appendLine("return True if _result is None else _result");
         return writer.toString();
     }
 
