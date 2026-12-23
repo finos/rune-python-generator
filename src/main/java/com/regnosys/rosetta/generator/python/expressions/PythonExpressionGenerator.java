@@ -6,6 +6,7 @@ package com.regnosys.rosetta.generator.python.expressions;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,7 @@ import com.regnosys.rosetta.rosetta.expression.OneOfOperation;
 import com.regnosys.rosetta.rosetta.expression.ReverseOperation;
 import com.regnosys.rosetta.rosetta.expression.ReduceOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaAbsentExpression;
+import com.regnosys.rosetta.rosetta.expression.ArithmeticOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaBinaryOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaBooleanLiteral;
 import com.regnosys.rosetta.rosetta.expression.RosettaConditionalExpression;
@@ -141,6 +143,14 @@ public final class PythonExpressionGenerator {
      * only runs once all modules have loaded, whichever module was imported first.
      */
     private Set<String> conditionImports = null;
+
+    /**
+     * The conditional expressions whose value is the result of the condition being generated: its
+     * expression, and the branches of a conditional in that position. Without an else, such a
+     * conditional gives True, so the condition passes when it doesn't apply, as an empty result
+     * does in Java. Anywhere else a missing else gives None.
+     */
+    private final Set<RosettaConditionalExpression> conditionResults = new HashSet<>();
 
     /**
      * True when generating code for a standalone file rather than for _bundle.py. A standalone
@@ -260,12 +270,7 @@ public final class PythonExpressionGenerator {
                 return generateFlattenOperation(flatten, scope);
             }
             case ListLiteral listLiteral -> {
-                if (listLiteral.getElements().isEmpty()) {
-                    return "None";
-                }
-                return "[" + listLiteral.getElements().stream()
-                        .map(arg -> generateExpression(arg, scope))
-                        .collect(Collectors.joining(", ")) + "]";
+                return generateListLiteral(listLiteral, scope);
             }
             case LastOperation last -> {
                 return generateLastOperation(last, scope);
@@ -459,9 +464,7 @@ public final class PythonExpressionGenerator {
             // variable correctly. Pre-hoisted closures would not see it.
             String ifExpr = generateExpression(expr.getIf(), scope);
             String ifThen = generateExpression(expr.getIfthen(), scope);
-            String elseThen = (expr.getElsethen() != null && expr.isFull())
-                    ? generateExpression(expr.getElsethen(), scope)
-                    : "True";
+            String elseThen = generateElse(expr, scope);
             return "if_cond_fn(%s, lambda: %s, lambda: %s)".formatted(ifExpr, ifThen, elseThen);
         }
         // Top-level scope: assign ID before recursing into sub-expressions so that
@@ -469,9 +472,7 @@ public final class PythonExpressionGenerator {
         int currentId = generatedFunctionCounter++;
         String ifExpr = generateExpression(expr.getIf(), scope);
         String ifThen = generateExpression(expr.getIfthen(), scope);
-        String elseThen = (expr.getElsethen() != null && expr.isFull())
-                ? generateExpression(expr.getElsethen(), scope)
-                : "True";
+        String elseThen = generateElse(expr, scope);
         String ifBlocks = """
                 def _then_fn%d():
                     return %s
@@ -481,6 +482,58 @@ public final class PythonExpressionGenerator {
                 """.formatted(currentId, ifThen, currentId, elseThen).stripIndent();
         ifCondBlocks.add(ifBlocks);
         return "if_cond_fn(%s, _then_fn%d, _else_fn%d)".formatted(ifExpr, currentId, currentId);
+    }
+
+    /**
+     * A list literal is flat, as Java's {@code MapperC.of} builds it: an element that is a list
+     * contributes its items, and an absent element contributes nothing. A literal of constants
+     * and constructors is written as it is, since none of its elements can be a list or absent.
+     */
+    private String generateListLiteral(ListLiteral listLiteral, PythonExpressionScope scope) {
+        List<RosettaExpression> elements = listLiteral.getElements();
+        if (elements.isEmpty()) {
+            return "None";
+        }
+        if (elements.stream().allMatch(PythonExpressionGenerator::isAlwaysSingleValue)) {
+            return "[" + elements.stream()
+                    .map(arg -> generateExpression(arg, scope))
+                    .collect(Collectors.joining(", ")) + "]";
+        }
+        String parts = elements.stream()
+                .map(arg -> cardinalityProvider.isMulti(arg)
+                        ? "*(" + generateExpression(arg, scope) + " or [])"
+                        : generateExpression(arg, scope))
+                .collect(Collectors.joining(", "));
+        return "[_rune_item for _rune_item in (" + parts + ",) if _rune_item is not None]";
+    }
+
+    private static boolean isAlwaysSingleValue(RosettaExpression expr) {
+        return expr instanceof RosettaIntLiteral
+                || expr instanceof RosettaConstructorExpression
+                || expr instanceof RosettaNumberLiteral
+                || expr instanceof RosettaStringLiteral
+                || expr instanceof RosettaBooleanLiteral;
+    }
+
+    /**
+     * A missing else is empty, as if {@code else empty} had been written, except where the
+     * conditional gives the result of a condition (see {@link #conditionResults}).
+     */
+    private String generateElse(RosettaConditionalExpression expr, PythonExpressionScope scope) {
+        if (expr.getElsethen() != null && expr.isFull()) {
+            return generateExpression(expr.getElsethen(), scope);
+        }
+        return conditionResults.contains(expr) ? "True" : "None";
+    }
+
+    private static void collectConditionResults(RosettaExpression expr, Set<RosettaConditionalExpression> results) {
+        if (expr instanceof RosettaConditionalExpression cond) {
+            results.add(cond);
+            collectConditionResults(cond.getIfthen(), results);
+            if (cond.isFull()) {
+                collectConditionResults(cond.getElsethen(), results);
+            }
+        }
     }
 
     private String generateFeatureCall(RosettaFeatureCall expr, PythonExpressionScope scope) {
@@ -535,7 +588,7 @@ public final class PythonExpressionGenerator {
                 .collect(Collectors.joining(", "));
         String param = funcParams.isEmpty() ? "item" : funcParams;
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, funcExpr, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -601,7 +654,7 @@ public final class PythonExpressionGenerator {
         String accParam = func.getParameters().isEmpty() ? "a" : func.getParameters().get(0).getName();
         String itemParam = func.getParameters().size() < 2 ? "b" : func.getParameters().get(1).getName();
 
-        PythonExpressionScope subScope = scope.withReceiver(itemParam);
+        PythonExpressionScope subScope = closureScope(scope, func, itemParam);
         if (!func.getParameters().isEmpty()) {
             subScope = subScope.withShadow(func.getParameters().get(0), accParam);
         }
@@ -685,12 +738,22 @@ public final class PythonExpressionGenerator {
         return "rune_check_one_of(" + argument + ", necessity=True)";
     }
 
+    /**
+     * The scope of a closure's body. Only a closure without named parameters defines the implicit
+     * variable ({@code item}), as in the DSL's ImplicitVariableUtil; inside a closure with a named
+     * parameter, an attribute without a receiver keeps the enclosing receiver, such as the object
+     * a type condition validates.
+     */
+    private static PythonExpressionScope closureScope(PythonExpressionScope scope, InlineFunction function, String param) {
+        return function.getParameters().isEmpty() ? scope.withReceiver(param) : scope;
+    }
+
     private String generateFilterOperation(FilterOperation expr, PythonExpressionScope scope) {
         String argument = generateExpression(expr.getArgument(), scope);
         String param = expr.getFunction().getParameters().isEmpty() ? "item"
                 : expr.getFunction().getParameters().get(0).getName();
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, expr.getFunction(), param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -709,7 +772,7 @@ public final class PythonExpressionGenerator {
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
         String argument = generateExpression(expr.getArgument(), scope);
 
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -903,6 +966,11 @@ public final class PythonExpressionGenerator {
                 // x = y  — pairwise equality
                 return "rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
             }
+        } else if (expr instanceof ArithmeticOperation) {
+            // As in Rune (MapperMaths in Java), the result is absent when either operand is absent
+            return "(lambda _left, _right: None if _left is None or _right is None else _left "
+                    + expr.getOperator() + " _right)(" + generateExpression(expr.getLeft(), scope) + ", "
+                    + generateExpression(expr.getRight(), scope) + ")";
         } else {
             return switch (expr.getOperator()) {
                 case "=" -> "(" + generateExpression(expr.getLeft(), scope) + " == "
@@ -1013,7 +1081,13 @@ public final class PythonExpressionGenerator {
      * @return The generated if-then-else or switch statement.
      */
     private String generateIfThenElseOrSwitch(Condition c) {
-        ExpressionResult result = generate(c.getExpression(), PythonExpressionScope.of("self"));
+        collectConditionResults(c.getExpression(), conditionResults);
+        ExpressionResult result;
+        try {
+            result = generate(c.getExpression(), PythonExpressionScope.of("self"));
+        } finally {
+            conditionResults.clear();
+        }
 
         PythonCodeWriter writer = new PythonCodeWriter();
         writer.indent();
@@ -1024,7 +1098,9 @@ public final class PythonExpressionGenerator {
                 writer.appendLine("");
             }
         }
-        writer.appendLine("return " + result.expression());
+        // As in Java (getOrDefault(true)), a condition whose value is absent passes
+        writer.appendLine("_result = " + result.expression());
+        writer.appendLine("return True if _result is None else _result");
         return writer.toString();
     }
 
@@ -1191,7 +1267,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -1206,7 +1282,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }
@@ -1223,7 +1299,7 @@ public final class PythonExpressionGenerator {
             return "(lambda items: rune_sorted(items, skip_none=True) if items is not None else None)(" + argument + ")";
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
-        PythonExpressionScope subScope = scope.withReceiver(param);
+        PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         if (expr.getArgument() instanceof RosettaSymbolReference ref) {
             subScope = subScope.withShadow(ref.getSymbol(), param);
         }

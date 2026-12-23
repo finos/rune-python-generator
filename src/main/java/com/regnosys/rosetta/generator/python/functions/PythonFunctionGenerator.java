@@ -30,10 +30,12 @@ import com.regnosys.rosetta.rosetta.RosettaEnumeration;
 import com.regnosys.rosetta.rosetta.RosettaModel;
 import com.regnosys.rosetta.rosetta.RosettaNamed;
 import com.regnosys.rosetta.rosetta.RosettaType;
+import com.regnosys.rosetta.rosetta.expression.RosettaConstructorExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaExpression;
 import com.regnosys.rosetta.rosetta.simple.Annotated;
 import com.regnosys.rosetta.rosetta.simple.AssignPathRoot;
 import com.regnosys.rosetta.rosetta.simple.Attribute;
+import com.regnosys.rosetta.rosetta.simple.Condition;
 import com.regnosys.rosetta.rosetta.simple.Data;
 import com.regnosys.rosetta.rosetta.simple.Function;
 import com.regnosys.rosetta.rosetta.simple.Operation;
@@ -274,9 +276,16 @@ public final class PythonFunctionGenerator {
         expressionGenerator.setFunctionInputs(rosettaFunctionExtensions.getInputs(function));
         expressionGenerator.setCurrentFunction(functionFQN);
 
-        // Generate the body first, so that the imports it needs are known before it is written
+        // Generate the body first, so that the imports it needs are known before it is written.
+        // The aliases a pre-condition uses are assigned before the pre-conditions run; the
+        // others after, so that a failing pre-condition is reported before they are evaluated.
+        List<ShortcutDeclaration> shortcuts = getEffectiveShortcuts(function);
+        Set<ShortcutDeclaration> preConditionShortcuts = shortcutsUsedBy(function.getConditions(), shortcuts);
+        String preConditionAliases = generateAliasFromShortcuts(
+                shortcuts.stream().filter(preConditionShortcuts::contains).toList(), expressionGenerator);
         String conditions = generateConditions(function, expressionGenerator);
-        String aliases = generateAlias(function, expressionGenerator);
+        String aliases = generateAliasFromShortcuts(
+                shortcuts.stream().filter(s -> !preConditionShortcuts.contains(s)).toList(), expressionGenerator);
         boolean isCodeImplementation = isCodeImplementation(function);
         boolean isDispatcher = rosettaFunctionExtensions.handleAsEnumFunction(function);
         String operations;
@@ -314,6 +323,7 @@ public final class PythonFunctionGenerator {
             writer.appendLine("");
         }
 
+        writer.appendBlock(preConditionAliases);
         writer.appendBlock(conditions);
         writer.appendBlock(aliases);
         if (isCodeImplementation && !isDispatcher) {
@@ -343,7 +353,7 @@ public final class PythonFunctionGenerator {
 
         String enumParam = enumInput.getName();
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> input.getName())
                 .collect(Collectors.joining(", "));
 
         List<com.regnosys.rosetta.rosetta.simple.FunctionDispatch> specializations = getSortedSpecializations(function);
@@ -401,7 +411,7 @@ public final class PythonFunctionGenerator {
         String outputName = function.getOutput().getName();
         String qualifiedName = context.getRuneQualifiedName(function);
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> input.getName())
                 .collect(Collectors.joining(", "));
 
         return String.format("%s = rune_execute_native('%s'%s)",
@@ -635,9 +645,26 @@ public final class PythonFunctionGenerator {
         return "";
     }
 
-    private String generateAlias(Function function,
-        PythonExpressionGenerator expressionGenerator) {
-        return generateAliasFromShortcuts(getEffectiveShortcuts(function), expressionGenerator);
+    /**
+     * The aliases that the given conditions use, directly or through another alias. The rune-dsl
+     * validator rejects a pre-condition that uses the output or an alias of it, so these aliases
+     * depend only on the inputs.
+     */
+    private Set<ShortcutDeclaration> shortcutsUsedBy(List<Condition> conditions,
+        List<ShortcutDeclaration> shortcuts) {
+        Set<ShortcutDeclaration> used = new HashSet<>();
+        List<RosettaExpression> pending = new ArrayList<>();
+        conditions.forEach(c -> pending.add(c.getExpression()));
+        while (!pending.isEmpty()) {
+            RosettaExpression expression = pending.remove(pending.size() - 1);
+            for (RosettaNamed symbol : dependencyCollector.collect(expression).symbols()) {
+                if (symbol instanceof ShortcutDeclaration shortcut
+                        && shortcuts.contains(shortcut) && used.add(shortcut)) {
+                    pending.add(shortcut.getExpression());
+                }
+            }
+        }
+        return used;
     }
 
     private String generateAliasFromShortcuts(List<ShortcutDeclaration> shortcuts,
@@ -762,6 +789,7 @@ public final class PythonFunctionGenerator {
             }
             writer.appendLine(rootName + " = " + expression);
             scope.markInitialized(rootName);
+            scope.markAssignedWhole(rootName, !(operation.getExpression() instanceof RosettaConstructorExpression));
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (rootType != null) {
@@ -773,9 +801,58 @@ public final class PythonFunctionGenerator {
                 }
             }
 
-            writer.appendLine(rootName + "." + generateDottedPath(operation.getPath()) + " = " + expression);
+            ensurePathExists(root, operation.getPath(), writer, scope, context);
+            String target = rootName + "." + generateDottedPath(operation.getPath());
+            writer.appendLine(target + " = " + expression);
+            scope.forgetFrom(target);
         }
         return writer.toString();
+    }
+
+    /**
+     * Writes code that creates each absent object on a set or add path before the path is
+     * written, as Java's builders do with getOrCreate. After a whole-object set, the output
+     * itself may be absent and becomes an ObjectBuilder; an absent object below it is created
+     * without validation, so that the rest of the function can complete it.
+     */
+    private void ensurePathExists(
+        AssignPathRoot root,
+        Segment path,
+        PythonCodeWriter writer,
+        PythonFunctionGenerationScope scope,
+        PythonCodeGeneratorContext context
+    ) {
+        String rootName = root.getName();
+        if (!(root instanceof Attribute rootAttribute) || rootAttribute.getCard().isIsMany()) {
+            return;
+        }
+        if (scope.isAssignedWhole(rootName)) {
+            if (rootAttribute.getTypeCall().getType() instanceof Data data) {
+                String typeName = getTypeNameForContext(data, context, scope.isStandalone());
+                writer.appendLine("if " + rootName + " is None:");
+                writer.indent();
+                writer.appendLine(rootName + " = ObjectBuilder(" + typeName + ")");
+                writer.unindent();
+            }
+            scope.clearAssignedWhole(rootName);
+        }
+        String currentPath = rootName;
+        for (Segment current = path; current.getNext() != null; current = current.getNext()) {
+            currentPath += "." + current.getFeature().getName();
+            if (!(current.getFeature() instanceof Attribute attribute) || attribute.getCard().isIsMany()
+                    || !(attribute.getTypeCall().getType() instanceof Data data)) {
+                return;
+            }
+            if (!scope.isInitialized(currentPath)) {
+                String typeName = getTypeNameForContext(data, context, scope.isStandalone());
+                writer.appendLine("if " + currentPath + " is None:");
+                writer.indent();
+                writer.appendLine(currentPath + " = " + typeName + ".model_construct(**dict.fromkeys("
+                        + typeName + ".model_fields))");
+                writer.unindent();
+                scope.markInitialized(currentPath);
+            }
+        }
     }
 
     private void appendCompanionBlocks(PythonCodeWriter writer, List<String> blocks) {
@@ -800,11 +877,21 @@ public final class PythonFunctionGenerator {
             throw new RuntimeException("Attribute type is null for " + rootName);
         }
 
-        if (attributeType instanceof RosettaEnumeration) {
-            writer.appendLine(rootName + ".extend(" + expression + ")");
-        } else if (isMany(operation)) {
+        if (isMany(operation)) {
             String path = (operation.getPath() == null) ? "" : "." + generateDottedPath(operation.getPath());
-            writer.appendLine("rune_add_to_list(" + rootName + path + ", " + expression + ")");
+            String target = rootName + path;
+            if (operation.getPath() != null) {
+                ensurePathExists(root, operation.getPath(), writer, scope, context);
+            }
+            if (operation.getPath() != null && !scope.isInitialized(target)) {
+                // The preamble creates the list only for a new output. After a whole-object set,
+                // the list may be absent; add creates it, as Java's builders do.
+                writer.appendLine("if " + target + " is None:");
+                writer.indent();
+                writer.appendLine(target + " = rune_cow([])");
+                writer.unindent();
+            }
+            writer.appendLine("rune_add_to_list(" + target + ", " + expression + ")");
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (operation.getPath() != null) {
@@ -821,8 +908,13 @@ public final class PythonFunctionGenerator {
             } else {
                 if (operation.getPath() == null) {
                     writer.appendLine(rootName + " = " + expression);
+                    scope.markAssignedWhole(rootName,
+                            !(operation.getExpression() instanceof RosettaConstructorExpression));
                 } else {
-                    writer.appendLine(rootName + "." + generateDottedPath(operation.getPath()) + " = " + expression);
+                    ensurePathExists(root, operation.getPath(), writer, scope, context);
+                    String target = rootName + "." + generateDottedPath(operation.getPath());
+                    writer.appendLine(target + " = " + expression);
+                    scope.forgetFrom(target);
                 }
             }
         }
@@ -920,6 +1012,8 @@ public final class PythonFunctionGenerator {
         private final HashSet<String> initializedNames = new HashSet<>();
         /** The set of variable names that are marked as ObjectBuilders. */
         private final HashSet<String> objectBuilderNames = new HashSet<>();
+        /** The outputs last set as a whole, whose value may be absent. */
+        private final HashSet<String> assignedWholeNames = new HashSet<>();
 
         PythonFunctionGenerationScope(boolean standalone) {
             this.standalone = standalone;
@@ -972,6 +1066,50 @@ public final class PythonFunctionGenerator {
          */
         public boolean isObjectBuilder(String name) {
             return objectBuilderNames.contains(name);
+        }
+
+        /**
+         * Records that an output was set as a whole: nothing below it is known to exist, and
+         * unless it was set from a constructor, its value may be absent.
+         *
+         * @param name the output name
+         * @param mayBeAbsent whether the value set may be absent
+         */
+        public void markAssignedWhole(String name, boolean mayBeAbsent) {
+            if (mayBeAbsent) {
+                assignedWholeNames.add(name);
+            } else {
+                assignedWholeNames.remove(name);
+            }
+            initializedNames.removeIf(n -> n.startsWith(name + "."));
+        }
+
+        /**
+         * Checks if an output was set as a whole since its last path operation.
+         *
+         * @param name the output name
+         * @return true if the output may be absent
+         */
+        public boolean isAssignedWhole(String name) {
+            return assignedWholeNames.contains(name);
+        }
+
+        /**
+         * Clears the record that an output was set as a whole.
+         *
+         * @param name the output name
+         */
+        public void clearAssignedWhole(String name) {
+            assignedWholeNames.remove(name);
+        }
+
+        /**
+         * Forgets that a path and the paths below it exist, after the path is set.
+         *
+         * @param path the dotted path
+         */
+        public void forgetFrom(String path) {
+            initializedNames.removeIf(n -> n.equals(path) || n.startsWith(path + "."));
         }
     }
 }

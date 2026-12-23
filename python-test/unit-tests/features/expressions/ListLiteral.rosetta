@@ -1,0 +1,87 @@
+namespace rosetta_dsl.test.expressions.list_literal : <"A list literal is flat: an element that is a list contributes its items.">
+
+type Item:
+    value int (0..1)
+
+type Bag:
+    items int (0..*)
+
+func ListAndItem:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result int (0..*)
+    set result: [xs, x]
+
+func TwoLists:
+    inputs:
+        xs int (0..*)
+        ys int (0..*)
+    output:
+        result int (0..*)
+    set result: [xs, ys]
+
+func AddLiteral:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result int (0..*)
+    add result: [xs, x]
+
+func CountLiteral:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result int (1..1)
+    set result: [xs, x] count
+
+func ContainsLiteral:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result boolean (1..1)
+    set result: [xs, x] contains 3
+
+func SumLiteral:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result int (1..1)
+    set result: [xs, x] sum
+
+func AttrLiteral:
+    inputs:
+        xs int (0..*)
+        x int (1..1)
+    output:
+        result Bag (1..1)
+    set result: Bag { items: [xs, x] }
+
+func ObjectLiteral:
+    inputs:
+        xs Item (0..*)
+        x Item (1..1)
+    output:
+        result int (0..*)
+    set result: [xs, x] extract value
+
+func OptionalItemAndItem:
+    inputs:
+        a int (0..1)
+        x int (1..1)
+    output:
+        result int (0..*)
+    set result: [a, x]
+
+func CountOptionalItemAndItem:
+    inputs:
+        a int (0..1)
+        x int (1..1)
+    output:
+        result int (1..1)
+    set result: [a, x] count

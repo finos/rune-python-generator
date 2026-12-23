@@ -1,0 +1,61 @@
+namespace rosetta_dsl.test.functions.absent_arithmetic : <"generate Python unit tests from Rosetta.">
+
+func AbsentMultiply:
+    inputs:
+        a int (0..1)
+        b int (0..1)
+    output:
+        result int (0..1)
+    set result: a * b
+
+func AbsentAdd:
+    inputs:
+        a int (0..1)
+        b int (0..1)
+    output:
+        result int (0..1)
+    set result: a + b
+
+func AbsentSubtract:
+    inputs:
+        a int (0..1)
+        b int (0..1)
+    output:
+        result int (0..1)
+    set result: a - b
+
+func AbsentDivide:
+    inputs:
+        a number (0..1)
+        b number (0..1)
+    output:
+        result number (0..1)
+    set result: a / b
+
+func AbsentConcatenate:
+    inputs:
+        a string (0..1)
+        b string (0..1)
+    output:
+        result string (0..1)
+    set result: a + b
+
+func ArithmeticAliasExists:
+    inputs:
+        a int (0..1)
+    output:
+        result int (1..1)
+    alias doubled: a * 2
+    condition DoubledExists:
+        doubled exists
+    set result: doubled
+
+func ArithmeticAliasAbsent:
+    inputs:
+        a int (0..1)
+    output:
+        result int (1..1)
+    alias doubled: a * 2
+    condition NoDoubled:
+        doubled is absent
+    set result: 1

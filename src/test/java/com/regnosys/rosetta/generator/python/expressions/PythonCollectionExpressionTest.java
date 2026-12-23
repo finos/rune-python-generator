@@ -291,7 +291,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "items: Annotated[Optional[list[Item | None]], Item.serializer(), Item.validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "return rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(rune_filter(rune_resolve_attr(self, \"items\"), lambda item: rune_all_elements(rune_resolve_attr(item, \"val\"), \">\", 5))), \"=\", 0)");
+                "_result = rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(rune_filter(rune_resolve_attr(self, \"items\"), lambda item: rune_all_elements(rune_resolve_attr(item, \"val\"), \">\", 5))), \"=\", 0)");
     }
 
     /**
@@ -339,7 +339,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "items: Annotated[Optional[list[Item | None]], Item.serializer(), Item.validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "return rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))([x for x in map(lambda item: rune_resolve_attr(item, \"val\"), rune_resolve_attr(self, \"items\") or []) if x is not None]), \"=\", 0)");
+                "_result = rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))([x for x in map(lambda item: rune_resolve_attr(item, \"val\"), rune_resolve_attr(self, \"items\") or []) if x is not None]), \"=\", 0)");
     }
 
     // -------------------------------------------------------------------------
@@ -369,7 +369,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "bars: Annotated[Optional[list[Bar | None]], Bar.serializer(), Bar.validator()] = Field(None, description='test bar')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "return rune_all_elements([1, 2, 3], \"=\", (lambda item: (lambda nested: [x for sub in (nested or []) if sub is not None for x in (sub if (hasattr(sub, '__iter__') and not isinstance(sub, (str, dict, bytes, bytearray))) else [sub]) if x is not None] if nested is not None else None)(item))([x for x in map(lambda item: rune_resolve_attr(item, \"numbers\"), rune_resolve_attr(self, \"bars\") or []) if x is not None]))");
+                "_result = rune_all_elements([1, 2, 3], \"=\", (lambda item: (lambda nested: [x for sub in (nested or []) if sub is not None for x in (sub if (hasattr(sub, '__iter__') and not isinstance(sub, (str, dict, bytes, bytearray))) else [sub]) if x is not None] if nested is not None else None)(item))([x for x in map(lambda item: rune_resolve_attr(item, \"numbers\"), rune_resolve_attr(self, \"bars\") or []) if x is not None]))");
     }
 
     // -------------------------------------------------------------------------
@@ -494,7 +494,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)""");
+                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        return True if _result is None else _result""");
     }
 
     /**
@@ -523,7 +524,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        return True if _result is None else _result
                 """);
     }
 
@@ -553,7 +555,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        return True if _result is None else _result
                 """);
     }
 
@@ -576,7 +579,8 @@ public class PythonCollectionExpressionTest {
                         Test condition
                         \"""
                         item = self
-                        return rune_any_elements(rune_resolve_attr(self, "field1"), "<>", rune_resolve_attr(self, "field2"))
+                        _result = rune_any_elements(rune_resolve_attr(self, "field1"), "<>", rune_resolve_attr(self, "field2"))
+                        return True if _result is None else _result
                 """);
     }
 
@@ -599,7 +603,8 @@ public class PythonCollectionExpressionTest {
                         Test condition
                         \"""
                         item = self
-                        return (not rune_any_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        _result = (not rune_any_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        return True if _result is None else _result
                 """);
     }
 
@@ -623,7 +628,8 @@ public class PythonCollectionExpressionTest {
                         Test condition
                         \"""
                         item = self
-                        return (not rune_all_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        _result = (not rune_all_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        return True if _result is None else _result
                 """);
     }
 
@@ -728,7 +734,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", True), _then_fn0, _else_fn0)
+                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", True), _then_fn0, _else_fn0)
+                        return True if _result is None else _result
                 """;
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedC);
@@ -793,7 +800,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", False), _then_fn0, _else_fn0)""");
+                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", False), _then_fn0, _else_fn0)
+                        return True if _result is None else _result""");
     }
 
     // -------------------------------------------------------------------------
@@ -820,7 +828,8 @@ public class PythonCollectionExpressionTest {
                             @rune_condition
                             def condition_0_JoinCheck(self):
                                 item = self
-                                return rune_all_elements((lambda items, sep: (sep or "").join(x for x in (items or []) if x is not None) if items is not None else None)(rune_resolve_attr(self, "field1"), rune_resolve_attr(self, "delimiter")), "=", "A,B")""");
+                                _result = rune_all_elements((lambda items, sep: (sep or "").join(x for x in (items or []) if x is not None) if items is not None else None)(rune_resolve_attr(self, "field1"), rune_resolve_attr(self, "delimiter")), "=", "A,B")
+                                return True if _result is None else _result""");
     }
 
     // -------------------------------------------------------------------------
@@ -885,7 +894,8 @@ public class PythonCollectionExpressionTest {
                         def _else_fn0():
                             return True
 
-                        return if_cond_fn(rune_all_elements(rune_get_only_element([x for x in (rune_resolve_attr(self, \"field1\") or []) if x is not None]), \"=\", com.rosetta.test.model.TestEnum.TestEnum.TEST_ENUM_VALUE_1), _then_fn0, _else_fn0)""";
+                        _result = if_cond_fn(rune_all_elements(rune_get_only_element([x for x in (rune_resolve_attr(self, \"field1\") or []) if x is not None]), \"=\", com.rosetta.test.model.TestEnum.TestEnum.TEST_ENUM_VALUE_1), _then_fn0, _else_fn0)
+                        return True if _result is None else _result""";
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedTestEnum);
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedTest1);
@@ -959,7 +969,7 @@ public class PythonCollectionExpressionTest {
 
         String generatedPython = gf.get("src/com/test/functions/SumList.py").toString();
 
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (a + b), rune_resolve_attr(self, \"items\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"items\"))");
     }
 
     /**
