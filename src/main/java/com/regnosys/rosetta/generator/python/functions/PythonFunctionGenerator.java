@@ -500,8 +500,9 @@ public final class PythonFunctionGenerator {
 
 
     private String generateDescription(Function function, PythonCodeGeneratorContext context) {
-        List<Attribute> inputs = function.getInputs();
-        Attribute output = function.getOutput();
+        // A dispatch case declares no inputs or output of its own; these return the main function's.
+        List<Attribute> inputs = rosettaFunctionExtensions.getInputs(function);
+        Attribute output = rosettaFunctionExtensions.getOutput(function);
         String description = function.getDefinition();
 
         PythonCodeWriter writer = new PythonCodeWriter();
