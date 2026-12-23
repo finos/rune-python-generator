@@ -1,0 +1,48 @@
+namespace rosetta_dsl.test.functions.set_path : <"generate Python unit tests from Rosetta.">
+
+type Inner:
+    c int (1..1)
+    d int (0..1)
+    items int (0..*)
+
+type Outer:
+    inner Inner (0..1)
+    tag int (0..1)
+
+func SetPathOnFreshOutput:
+    inputs:
+        v int (1..1)
+    output:
+        result Outer (1..1)
+
+    set result -> inner -> c: v
+
+func SetPathAfterCopy:
+    inputs:
+        before Outer (0..1)
+        v int (1..1)
+    output:
+        result Outer (1..1)
+
+    set result: before
+    set result -> inner -> c: v
+
+func SetPathAfterConstructor:
+    inputs:
+        v int (1..1)
+    output:
+        result Outer (1..1)
+
+    set result: Outer { tag: 1, ... }
+    set result -> inner -> c: v
+
+func AddPathAfterCopy:
+    inputs:
+        before Outer (0..1)
+        v int (1..1)
+    output:
+        result Outer (1..1)
+
+    set result: before
+    add result -> inner -> items: v
+    set result -> inner -> c: v

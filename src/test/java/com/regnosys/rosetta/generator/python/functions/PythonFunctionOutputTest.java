@@ -250,4 +250,71 @@ public class PythonFunctionOutputTest {
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "item * rune_resolve_attr(self, \"multiplier\")");
     }
+
+    /**
+     * A set on a nested path after a whole-object set creates each absent object on the path.
+     */
+    @Test
+    public void testSetPathAfterWholeSetCreatesAbsentObjects() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Inner:
+                    c int (1..1)
+
+                type Outer:
+                    inner Inner (0..1)
+
+                func SetPathAfterCopy:
+                    inputs:
+                        before Outer (0..1)
+                        v int (1..1)
+                    output:
+                        result Outer (1..1)
+                    set result: before
+                    set result -> inner -> c: v
+                """);
+        String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetPathAfterCopy.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+                """
+                    result = rune_resolve_attr(self, "before")
+                    if result is None:
+                        result = ObjectBuilder(Outer)
+                    if result.inner is None:
+                        result.inner = Inner.model_construct(**dict.fromkeys(Inner.model_fields))
+                    result.inner.c = rune_resolve_attr(self, "v")
+                """);
+    }
+
+    /**
+     * After a whole-object set from a constructor, the output is present, so only the
+     * absent objects below it are created.
+     */
+    @Test
+    public void testSetPathAfterConstructorCreatesAbsentObjects() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Inner:
+                    c int (1..1)
+
+                type Outer:
+                    inner Inner (0..1)
+                    tag int (0..1)
+
+                func SetPathAfterConstructor:
+                    inputs:
+                        v int (1..1)
+                    output:
+                        result Outer (1..1)
+                    set result: Outer { tag: 1, ... }
+                    set result -> inner -> c: v
+                """);
+        String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetPathAfterConstructor.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+                """
+                    result = Outer(tag=1)
+                    if result.inner is None:
+                        result.inner = Inner.model_construct(**dict.fromkeys(Inner.model_fields))
+                    result.inner.c = rune_resolve_attr(self, "v")
+                """);
+    }
 }
