@@ -35,6 +35,7 @@ import com.regnosys.rosetta.rosetta.expression.RosettaExpression;
 import com.regnosys.rosetta.rosetta.simple.Annotated;
 import com.regnosys.rosetta.rosetta.simple.AssignPathRoot;
 import com.regnosys.rosetta.rosetta.simple.Attribute;
+import com.regnosys.rosetta.rosetta.simple.Condition;
 import com.regnosys.rosetta.rosetta.simple.Data;
 import com.regnosys.rosetta.rosetta.simple.Function;
 import com.regnosys.rosetta.rosetta.simple.Operation;
@@ -275,9 +276,16 @@ public final class PythonFunctionGenerator {
         expressionGenerator.setFunctionInputs(rosettaFunctionExtensions.getInputs(function));
         expressionGenerator.setCurrentFunction(functionFQN);
 
-        // Generate the body first, so that the imports it needs are known before it is written
+        // Generate the body first, so that the imports it needs are known before it is written.
+        // The aliases a pre-condition uses are assigned before the pre-conditions run; the
+        // others after, so that a failing pre-condition is reported before they are evaluated.
+        List<ShortcutDeclaration> shortcuts = getEffectiveShortcuts(function);
+        Set<ShortcutDeclaration> preConditionShortcuts = shortcutsUsedBy(function.getConditions(), shortcuts);
+        String preConditionAliases = generateAliasFromShortcuts(
+                shortcuts.stream().filter(preConditionShortcuts::contains).toList(), expressionGenerator);
         String conditions = generateConditions(function, expressionGenerator);
-        String aliases = generateAlias(function, expressionGenerator);
+        String aliases = generateAliasFromShortcuts(
+                shortcuts.stream().filter(s -> !preConditionShortcuts.contains(s)).toList(), expressionGenerator);
         boolean isCodeImplementation = isCodeImplementation(function);
         boolean isDispatcher = rosettaFunctionExtensions.handleAsEnumFunction(function);
         String operations;
@@ -315,6 +323,7 @@ public final class PythonFunctionGenerator {
             writer.appendLine("");
         }
 
+        writer.appendBlock(preConditionAliases);
         writer.appendBlock(conditions);
         writer.appendBlock(aliases);
         if (isCodeImplementation && !isDispatcher) {
@@ -344,7 +353,7 @@ public final class PythonFunctionGenerator {
 
         String enumParam = enumInput.getName();
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> input.getName())
                 .collect(Collectors.joining(", "));
 
         List<com.regnosys.rosetta.rosetta.simple.FunctionDispatch> specializations = getSortedSpecializations(function);
@@ -402,7 +411,7 @@ public final class PythonFunctionGenerator {
         String outputName = function.getOutput().getName();
         String qualifiedName = context.getRuneQualifiedName(function);
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> input.getName())
                 .collect(Collectors.joining(", "));
 
         return String.format("%s = rune_execute_native('%s'%s)",
@@ -636,9 +645,26 @@ public final class PythonFunctionGenerator {
         return "";
     }
 
-    private String generateAlias(Function function,
-        PythonExpressionGenerator expressionGenerator) {
-        return generateAliasFromShortcuts(getEffectiveShortcuts(function), expressionGenerator);
+    /**
+     * The aliases that the given conditions use, directly or through another alias. The rune-dsl
+     * validator rejects a pre-condition that uses the output or an alias of it, so these aliases
+     * depend only on the inputs.
+     */
+    private Set<ShortcutDeclaration> shortcutsUsedBy(List<Condition> conditions,
+        List<ShortcutDeclaration> shortcuts) {
+        Set<ShortcutDeclaration> used = new HashSet<>();
+        List<RosettaExpression> pending = new ArrayList<>();
+        conditions.forEach(c -> pending.add(c.getExpression()));
+        while (!pending.isEmpty()) {
+            RosettaExpression expression = pending.remove(pending.size() - 1);
+            for (RosettaNamed symbol : dependencyCollector.collect(expression).symbols()) {
+                if (symbol instanceof ShortcutDeclaration shortcut
+                        && shortcuts.contains(shortcut) && used.add(shortcut)) {
+                    pending.add(shortcut.getExpression());
+                }
+            }
+        }
+        return used;
     }
 
     private String generateAliasFromShortcuts(List<ShortcutDeclaration> shortcuts,

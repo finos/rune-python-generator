@@ -1,0 +1,62 @@
+namespace rosetta_dsl.test.functions.pre_condition_alias : <"generate Python unit tests from Rosetta.">
+
+func PreConditionAliasExists:
+    inputs:
+        a int (0..1)
+    output:
+        result int (1..1)
+    alias kept: a
+    condition KeptExists:
+        kept exists
+    set result: kept
+
+func PreConditionAliasCompared:
+    inputs:
+        a int (1..1)
+    output:
+        result int (1..1)
+    alias doubled: a * 2
+    condition DoubledPositive:
+        doubled > 0
+    set result: doubled
+
+func PreConditionAliasAbsent:
+    inputs:
+        a int (0..1)
+    output:
+        result int (1..1)
+    alias kept: a
+    condition NoKept:
+        kept is absent
+    set result: 1
+
+func PreConditionAliasChained:
+    inputs:
+        a int (1..1)
+    output:
+        result int (1..1)
+    alias doubled: a * 2
+    alias quadrupled: doubled * 2
+    condition QuadrupledPositive:
+        quadrupled > 0
+    set result: quadrupled
+
+func PreConditionInlined:
+    inputs:
+        a int (1..1)
+    output:
+        result int (1..1)
+    alias doubled: a * 2
+    condition DoubledPositive:
+        a * 2 > 0
+    set result: doubled
+
+func PreConditionAliasAlone:
+    inputs:
+        a int (1..1)
+    output:
+        result int (1..1)
+    alias positive: a > 0
+    condition Positive:
+        positive
+    set result: a

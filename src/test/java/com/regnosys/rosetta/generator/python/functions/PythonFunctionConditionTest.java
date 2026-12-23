@@ -266,4 +266,46 @@ public class PythonFunctionConditionTest {
         testUtils.assertGeneratedContainsExpectedString(
             gf.get("src/com/rosetta/test/model/functions/MinMaxWithMPositiveNumbersAndMultipleCondition.py").toString(), expectedBundle);
     }
+
+    /**
+     * Test case for a pre-condition that uses an alias: the aliases it uses are assigned before
+     * the pre-conditions run, and the other aliases after.
+     */
+    @Test
+    public void testPreConditionUsingAlias() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            func PreConditionUsingAlias:
+                inputs:
+                    a int (1..1)
+                output:
+                    result int (1..1)
+                alias doubled: a * 2
+                alias quadrupled: doubled * 2
+                alias tripled: a * 3
+                condition QuadrupledPositive:
+                    quadrupled > 0
+                set result: tripled
+            """);
+
+        String expected = """
+                a = rune_cow(a)
+
+                doubled = (rune_resolve_attr(self, "a") * 2)
+                quadrupled = (rune_resolve_attr(self, "doubled") * 2)
+                _pre_registry = {}
+                # conditions
+
+                @rune_local_condition(_pre_registry)
+                def condition_0_QuadrupledPositive():
+                    item = self
+                    return rune_all_elements(rune_resolve_attr(self, "quadrupled"), ">", 0)
+                # Execute all registered conditions
+                rune_execute_local_conditions(_pre_registry, 'Pre-condition')
+
+                tripled = (rune_resolve_attr(self, "a") * 3)
+            """;
+        testUtils.assertGeneratedContainsExpectedString(
+            gf.get("src/com/rosetta/test/model/functions/PreConditionUsingAlias.py").toString(), expected);
+    }
 }
