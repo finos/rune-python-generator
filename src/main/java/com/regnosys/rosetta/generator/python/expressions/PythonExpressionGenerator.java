@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -16,6 +17,7 @@ import com.regnosys.rosetta.generator.java.enums.EnumHelper;
 import com.regnosys.rosetta.generator.python.util.PythonCodeWriter;
 import com.regnosys.rosetta.generator.python.util.RuneToPythonMapper;
 import com.regnosys.rosetta.rosetta.RosettaCallableWithArgs;
+import com.regnosys.rosetta.rosetta.RosettaExternalFunction;
 import com.regnosys.rosetta.rosetta.RosettaNamed;
 import com.regnosys.rosetta.rosetta.RosettaEnumValue;
 import com.regnosys.rosetta.rosetta.RosettaEnumValueReference;
@@ -98,6 +100,17 @@ import jakarta.inject.Inject;
  * Generate Python for Rune Expressions
  */
 public final class PythonExpressionGenerator {
+
+    /**
+     * Rune's library functions, which it declares without a body. As in the Java implementations
+     * in rune-runtime, Max and Min give the other argument when one is absent, and IsLeapYear
+     * drops any fraction and gives nothing for an absent year.
+     */
+    private static final Map<String, String> LIBRARY_FUNCTIONS = Map.of(
+            "Max", "(lambda x, y: y if x is None else x if y is None else max(x, y))",
+            "Min", "(lambda x, y: y if x is None else x if y is None else min(x, y))",
+            "IsLeapYear", "(lambda year: None if year is None else "
+                    + "(lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0))(int(year)))");
 
     /**
      * Result of an expression generation.
@@ -918,25 +931,21 @@ public final class PythonExpressionGenerator {
         // Dependency handled by PythonFunctionDependencyProvider
         String args = expr.getArgs().stream().map(arg -> generateExpression(arg, scope))
                 .collect(Collectors.joining(", "));
-        String funcName = s.getName();
-        funcName = switch (funcName) {
-            case "Max" -> "max";
-            case "Min" -> "min";
-            case null, default -> {
-                String fqn = context.getFullyQualifiedName(s);
-                if (context.getStandaloneClasses().contains(fqn)) {
-                    if (conditionImports != null) {
-                        conditionImports.add("from " + fqn + " import " + s.getName());
-                    }
-                    if (currentFunction != null && context.isInFunctionCycle(currentFunction, fqn)) {
-                        functionLocalImports.add("from " + fqn + " import " + s.getName());
-                    }
-                    yield s.getName();
-                } else {
-                    yield context.getBundleObjectName(s);
-                }
+        String funcName;
+        String fqn = context.getFullyQualifiedName(s);
+        if (s instanceof RosettaExternalFunction && LIBRARY_FUNCTIONS.containsKey(s.getName())) {
+            funcName = LIBRARY_FUNCTIONS.get(s.getName());
+        } else if (context.getStandaloneClasses().contains(fqn)) {
+            if (conditionImports != null) {
+                conditionImports.add("from " + fqn + " import " + s.getName());
             }
-        };
+            if (currentFunction != null && context.isInFunctionCycle(currentFunction, fqn)) {
+                functionLocalImports.add("from " + fqn + " import " + s.getName());
+            }
+            funcName = s.getName();
+        } else {
+            funcName = context.getBundleObjectName(s);
+        }
         return "rune_call_unchecked(" + funcName + ", " + args + ")";
     }
 
