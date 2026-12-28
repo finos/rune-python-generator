@@ -19,6 +19,7 @@ import com.regnosys.rosetta.generator.python.util.RuneToPythonMapper;
 import com.regnosys.rosetta.rosetta.RosettaCallableWithArgs;
 import com.regnosys.rosetta.rosetta.RosettaExternalFunction;
 import com.regnosys.rosetta.rosetta.RosettaNamed;
+import com.regnosys.rosetta.rosetta.RosettaRecordType;
 import com.regnosys.rosetta.rosetta.RosettaEnumValue;
 import com.regnosys.rosetta.rosetta.RosettaEnumValueReference;
 import com.regnosys.rosetta.rosetta.RosettaEnumeration;
@@ -111,6 +112,17 @@ public final class PythonExpressionGenerator {
             "Min", "(lambda x, y: y if x is None else x if y is None else min(x, y))",
             "IsLeapYear", "(lambda year: None if year is None else "
                     + "(lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0))(int(year)))");
+
+    /**
+     * Gives the timezone named by {@code _timezone}, in the forms Java's {@code ZoneId.of} accepts:
+     * an offset such as {@code +02:00}, optionally after UTC, GMT or UT, or a region such as
+     * {@code Europe/Paris}. An unknown name is an error.
+     */
+    private static final String PYTHON_TIMEZONE =
+            "(_datetime.timezone(int(_m[1] + \"1\") * _datetime.timedelta("
+                    + "hours=int(_m[2]), minutes=int(_m[3] or 0), seconds=int(_m[4] or 0))) "
+                    + "if (_m := _re.fullmatch(r\"(?:UTC|GMT|UT)?([+-])(\\d\\d?)(?:(?<=\\d\\d):?(\\d\\d)(?::?(\\d\\d))?)?\", _timezone)) "
+                    + "else _datetime.timezone.utc if _timezone in (\"Z\", \"UT\") else _zoneinfo.ZoneInfo(_timezone))";
 
     /**
      * Result of an expression generation.
@@ -500,7 +512,8 @@ public final class PythonExpressionGenerator {
     /**
      * A list literal is flat, as Java's {@code MapperC.of} builds it: an element that is a list
      * contributes its items, and an absent element contributes nothing. A literal of constants
-     * and constructors is written as it is, since none of its elements can be a list or absent.
+     * and type constructors is written as it is, since none of its elements can be a list or
+     * absent. A constructed record, such as a date, can be absent.
      */
     private String generateListLiteral(ListLiteral listLiteral, PythonExpressionScope scope) {
         List<RosettaExpression> elements = listLiteral.getElements();
@@ -520,9 +533,13 @@ public final class PythonExpressionGenerator {
         return "[_rune_item for _rune_item in (" + parts + ",) if _rune_item is not None]";
     }
 
+    private static boolean isRecordConstructor(RosettaConstructorExpression expr) {
+        return expr.getTypeCall() != null && expr.getTypeCall().getType() instanceof RosettaRecordType;
+    }
+
     private static boolean isAlwaysSingleValue(RosettaExpression expr) {
         return expr instanceof RosettaIntLiteral
-                || expr instanceof RosettaConstructorExpression
+                || (expr instanceof RosettaConstructorExpression constructor && !isRecordConstructor(constructor))
                 || expr instanceof RosettaNumberLiteral
                 || expr instanceof RosettaStringLiteral
                 || expr instanceof RosettaBooleanLiteral;
@@ -800,7 +817,40 @@ public final class PythonExpressionGenerator {
         return "[x for x in map(" + lambdaFunction + ", " + argument + " or []) if x is not None]";
     }
 
+    /**
+     * Constructs one of Rune's record types. As in Java, the result is absent if any part is.
+     */
+    private String generateRecordConstructor(RosettaRecordType recordType, RosettaConstructorExpression expr,
+            PythonExpressionScope scope) {
+        return switch (recordType.getName()) {
+            case "date" -> generateRecord(expr, scope, List.of("year", "month", "day"),
+                    "_datetime.date(_year, _month, _day)");
+            case "dateTime" -> generateRecord(expr, scope, List.of("date", "time"),
+                    "_datetime.datetime.combine(_date, _time)");
+            case "zonedDateTime" -> generateRecord(expr, scope, List.of("date", "time", "timezone"),
+                    "_datetime.datetime.combine(_date, _time, " + PYTHON_TIMEZONE + ")");
+            default -> throw new UnsupportedOperationException("Unsupported record type " + recordType.getName());
+        };
+    }
+
+    private String generateRecord(RosettaConstructorExpression expr, PythonExpressionScope scope, List<String> parts,
+            String construction) {
+        String parameters = parts.stream().map(part -> "_" + part).collect(Collectors.joining(", "));
+        String arguments = parts.stream()
+                .map(part -> expr.getValues().stream()
+                        .filter(pair -> part.equals(pair.getKey().getName()))
+                        .findFirst()
+                        .map(pair -> "rune_unwrap(" + generateExpression(pair.getValue(), scope) + ")")
+                        .orElse("None"))
+                .collect(Collectors.joining(", "));
+        return "(lambda " + parameters + ": None if None in (" + parameters + ") else " + construction + ")("
+                + arguments + ")";
+    }
+
     private String generateConstructorExpression(RosettaConstructorExpression expr, PythonExpressionScope scope) {
+        if (isRecordConstructor(expr)) {
+            return generateRecordConstructor((RosettaRecordType) expr.getTypeCall().getType(), expr, scope);
+        }
         String type = null;
         if (expr.getTypeCall() != null && expr.getTypeCall().getType() != null) {
             com.regnosys.rosetta.rosetta.RosettaNamed typeNamed = expr.getTypeCall().getType();

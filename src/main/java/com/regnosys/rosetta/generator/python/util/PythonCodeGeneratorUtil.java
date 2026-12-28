@@ -87,7 +87,9 @@ public final class PythonCodeGeneratorUtil {
                 import decimal as _decimal
                 import functools
                 import inspect
+                import re as _re
                 import sys
+                import zoneinfo as _zoneinfo
                 from decimal import Decimal
                 from typing import Annotated, ClassVar, Optional
 
