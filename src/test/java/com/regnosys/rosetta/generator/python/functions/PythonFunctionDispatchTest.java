@@ -78,7 +78,7 @@ public class PythonFunctionDispatchTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
             """
                     case _:
-                        basis = rune_execute_native('com.test.functions.DayCountBasis', dcf)
+                        basis = _rune_execute_native('com.test.functions.DayCountBasis', dcf)
             """);
 
         // Verify specialized helper functions are present and have correct distinct logic

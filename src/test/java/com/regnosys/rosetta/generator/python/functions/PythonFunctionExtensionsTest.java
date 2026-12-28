@@ -66,22 +66,22 @@ public class PythonFunctionExtensionsTest {
         String expected = """
                 self = inspect.currentframe()
 
-                value = rune_cow(value)
-                nearest = rune_cow(nearest)
-                roundingMode = rune_cow(roundingMode)
+                value = _rune_cow(value)
+                nearest = _rune_cow(nearest)
+                roundingMode = _rune_cow(roundingMode)
 
                 _pre_registry = {}
                 # conditions
 
-                @rune_local_condition(_pre_registry)
+                @_rune_local_condition(_pre_registry)
                 def condition_0_PositiveNearest():
                     item = self
-                    _result = rune_all_elements(rune_resolve_attr(self, \"nearest\"), \">\", 0)
+                    _result = _rune_all_elements(_rune_resolve_attr(self, \"nearest\"), \">\", 0)
                     return True if _result is None else _result
                 # Execute all registered conditions
-                rune_execute_local_conditions(_pre_registry, 'Pre-condition')
+                _rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
-                roundedValue = rune_execute_native('rosetta_dsl.test.functions.functions.RoundToNearest', value, nearest, roundingMode)
+                roundedValue = _rune_execute_native('rosetta_dsl.test.functions.functions.RoundToNearest', value, nearest, roundingMode)
 
 
                 return roundedValue
@@ -121,7 +121,7 @@ public class PythonFunctionExtensionsTest {
                 """);
         String generatedPython = gf.get("src/com/test/functions/TestWithMeta.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "res = (lambda _wm: (_wm.set_meta(check_allowed=False, scheme=\"myScheme\"), _wm)[-1])(rune_resolve_attr(self, \"f\"))");
+                "res = (lambda _wm: (_wm.set_meta(check_allowed=False, scheme=\"myScheme\"), _wm)[-1])(_rune_resolve_attr(self, \"f\"))");
     }
 
     /**
@@ -150,7 +150,7 @@ public class PythonFunctionExtensionsTest {
                 """);
         String funcPython = gf.get("src/com/test/functions/TestWithMetaEnum.py").toString();
         testUtils.assertGeneratedContainsExpectedString(funcPython,
-                "res = (lambda _wm: (_wm.set_meta(check_allowed=False, scheme=rune_str(com.test.MyEnum.MyEnum.VALUE_1)), _wm)[-1])(rune_resolve_attr(self, \"f\"))");
+                "res = (lambda _wm: (_wm.set_meta(check_allowed=False, scheme=_rune_str(com.test.MyEnum.MyEnum.VALUE_1)), _wm)[-1])(_rune_resolve_attr(self, \"f\"))");
         // Enum module imports are written to the standalone function file.
         testUtils.assertGeneratedContainsExpectedString(funcPython, "import com.test.MyEnum");
     }

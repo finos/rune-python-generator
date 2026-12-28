@@ -4,7 +4,7 @@
 #
 
 # pylint: disable=missing-function-docstring
-from rune.runtime.utils import rune_resolve_attr
+from rune.runtime.utils import _rune_resolve_attr
 from rosetta_dsl.test.PythonNameMangling import PythonNameMangling
 
 
@@ -19,7 +19,7 @@ def test_python_global_create_validate():
 
 def test_python_global_rune_resolve_attr():
     obj = PythonNameMangling(rune_attr_global=5)
-    val = rune_resolve_attr(obj, 'global')
+    val = _rune_resolve_attr(obj, 'global')
     assert val == 5
 
 

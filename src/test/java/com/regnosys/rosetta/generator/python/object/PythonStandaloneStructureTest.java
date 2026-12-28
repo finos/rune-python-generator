@@ -163,8 +163,8 @@ public class PythonStandaloneStructureTest {
         String expectedRoot = """
             class Root(BaseDataClass):
                 model_config = ConfigDict(defer_build=True)
-                basicSingle: Annotated[Optional[BasicSingle], BasicSingle.serializer(), BasicSingle.validator()] = Field(None, description='')
-                basicList: Annotated[Optional[BasicList], BasicList.serializer(), BasicList.validator()] = Field(None, description='')
+                basicSingle: Annotated[Optional[BasicSingle], BasicSingle._serializer(), BasicSingle._validator()] = Field(None, description='')
+                basicList: Annotated[Optional[BasicList], BasicList._serializer(), BasicList._validator()] = Field(None, description='')
             """;
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedRoot);
     }

@@ -54,9 +54,9 @@ public class PythonObjectExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class TestConst(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "f: Annotated[Foo, Foo.serializer(), Foo.validator()] = Field(..., description='')");
+                "f: Annotated[Foo, Foo._serializer(), Foo._validator()] = Field(..., description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "_result = rune_all_elements(rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
+                "_result = _rune_all_elements(_rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
     }
 
     // -------------------------------------------------------------------------
@@ -92,7 +92,7 @@ public class PythonObjectExpressionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestAsKey.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "bar = ObjectBuilder(Bar)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "bar.field = Reference(rune_resolve_attr(self, \"val\"))");
+                "bar.field = Reference(_rune_resolve_attr(self, \"val\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -112,7 +112,7 @@ public class PythonObjectExpressionTest {
                     set result: MyShortcut * 2
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def UseShortcut(val: int) -> int:
                     \"\"\"
@@ -128,11 +128,11 @@ public class PythonObjectExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    val = rune_cow(val)
+                    val = _rune_cow(val)
 
 
-                    MyShortcut = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "val"), 5)
-                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "MyShortcut"), 2)
+                    MyShortcut = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(_rune_resolve_attr(self, "val"), 5)
+                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_rune_resolve_attr(self, "MyShortcut"), 2)
 
 
                     return result""");
@@ -226,7 +226,7 @@ public class PythonObjectExpressionTest {
                 set result:
                     IntList { items: inp }
             """,
-            "IntList(items=[rune_resolve_attr(self, \"inp\")])");
+            "IntList(items=[_rune_resolve_attr(self, \"inp\")])");
     }
 
     /**
@@ -249,8 +249,8 @@ public class PythonObjectExpressionTest {
         // The parts are passed in the order Python needs, not the order they are written in
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "firstDay = (lambda _year, _month, _day: None if None in (_year, _month, _day) else _datetime.date(_year, _month, _day))("
-                        + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"year\")), "
-                        + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"month\")), rune_unwrap(1))");
+                        + "_rune_unwrap(_rune_resolve_attr(_rune_resolve_attr(self, \"d\"), \"year\")), "
+                        + "_rune_unwrap(_rune_resolve_attr(_rune_resolve_attr(self, \"d\"), \"month\")), _rune_unwrap(1))");
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "local = (lambda _date, _time: None if None in (_date, _time) else _datetime.datetime.combine(_date, _time))(");
         testUtils.assertGeneratedContainsExpectedString(generated,

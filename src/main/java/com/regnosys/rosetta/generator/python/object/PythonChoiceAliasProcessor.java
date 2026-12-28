@@ -94,8 +94,8 @@ public class PythonChoiceAliasProcessor {
                 if (t != null) {
                     List<String> deepRefs = deepReferenceMap.get(t.getName());
                     String resolutionMethod = (deepRefs != null && deepRefs.contains(dfName))
-                            ? "rune_resolve_deep_attr"
-                            : "rune_resolve_attr";
+                            ? "_rune_resolve_deep_attr"
+                            : "_rune_resolve_attr";
                     aliasList.add("(\"" + attribute.getName() + "\", " + resolutionMethod + ")");
                 }
             }

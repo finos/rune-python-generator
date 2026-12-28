@@ -3,9 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-from rune.runtime.metadata import *
-from rune.runtime.utils import *
-from rune.runtime.conditions import *
+from rune.runtime.utils import _rune_resolve_attr
 from rosetta_dsl.test.model.class_member_access.ClassMemberAccess import (
     ClassMemberAccess,
 )
@@ -15,22 +13,22 @@ class_member_access = ClassMemberAccess(one=42, three=[1, 2, 3])
 
 def test_attribute_single():
     """Test single attribute access"""
-    assert rune_resolve_attr(class_member_access, "one") == 42
+    assert _rune_resolve_attr(class_member_access, "one") == 42
 
 
 def test_attribute_optional():
     """Test optional attribute access"""
-    assert rune_resolve_attr(class_member_access, "two") is None
+    assert _rune_resolve_attr(class_member_access, "two") is None
 
 
 def test_attribute_multi():
     """Test multi attribute access"""
-    assert rune_resolve_attr(class_member_access, "three") == [1, 2, 3]
+    assert _rune_resolve_attr(class_member_access, "three") == [1, 2, 3]
 
 
 def test_attribute_single_collection():
     """Test single attribute access collection"""
-    assert rune_resolve_attr([class_member_access, class_member_access], "one") == [
+    assert _rune_resolve_attr([class_member_access, class_member_access], "one") == [
         42,
         42,
     ]
@@ -38,12 +36,12 @@ def test_attribute_single_collection():
 
 def test_attribute_optional_collection():
     """Test optional attribute access collection"""
-    assert rune_resolve_attr([class_member_access, class_member_access], "two") is None
+    assert _rune_resolve_attr([class_member_access, class_member_access], "two") is None
 
 
 def test_attribute_multi_collection():
     """Test multi attribute access collection"""
-    assert rune_resolve_attr([class_member_access, class_member_access], "three") == [
+    assert _rune_resolve_attr([class_member_access, class_member_access], "three") == [
         1,
         2,
         3,

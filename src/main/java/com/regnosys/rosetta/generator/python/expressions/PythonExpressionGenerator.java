@@ -328,7 +328,7 @@ public final class PythonExpressionGenerator {
                 return generateToEnumOperation(toEnum, scope);
             }
             case ToStringOperation toString -> {
-                return "rune_str(" + generateExpression(toString.getArgument(), scope) + ")";
+                return "_rune_str(" + generateExpression(toString.getArgument(), scope) + ")";
             }
             case ToDateOperation toDate -> {
                 return "datetime.datetime.strptime(" + generateExpression(toDate.getArgument(), scope)
@@ -355,10 +355,10 @@ public final class PythonExpressionGenerator {
                         + ", \"%H:%M:%S\").time()";
             }
             case ToZonedDateTimeOperation toZoned -> {
-                return "rune_zoned_date_time(" + generateExpression(toZoned.getArgument(), scope) + ")";
+                return "_rune_zoned_date_time(" + generateExpression(toZoned.getArgument(), scope) + ")";
             }
             case RosettaAbsentExpression absent -> {
-                return "(not rune_attr_exists(" + generateExpression(absent.getArgument(), scope) + "))";
+                return "(not _rune_attr_exists(" + generateExpression(absent.getArgument(), scope) + "))";
             }
             case RosettaBinaryOperation binary -> {
                 return generateBinaryExpression(binary, scope);
@@ -374,7 +374,7 @@ public final class PythonExpressionGenerator {
             }
             case RosettaDeepFeatureCall deepFeature -> {
                 String receiver = generateExpression(deepFeature.getReceiver(), scope);
-                return "rune_resolve_deep_attr(" + receiver + ", \"" + deepFeature.getFeature().getName() + "\")";
+                return "_rune_resolve_deep_attr(" + receiver + ", \"" + deepFeature.getFeature().getName() + "\")";
             }
             case RosettaEnumValueReference enumRef -> {
                 return enumRef.getEnumeration().getName() + "." + EnumHelper.convertValue(enumRef.getValue());
@@ -386,7 +386,7 @@ public final class PythonExpressionGenerator {
                 return generateFeatureCall(featureCall, scope);
             }
             case RosettaOnlyElement onlyElement -> {
-                return "rune_get_only_element([x for x in (" + generateExpression(onlyElement.getArgument(), scope) + " or []) if x is not None])";
+                return "_rune_get_only_element([x for x in (" + generateExpression(onlyElement.getArgument(), scope) + " or []) if x is not None])";
             }
             case RosettaOnlyExistsExpression onlyExists -> {
                 return generateOnlyExistsExpression(onlyExists, scope);
@@ -408,7 +408,7 @@ public final class PythonExpressionGenerator {
                         .map(a -> "'" + a.getName() + "'")
                         .collect(Collectors.joining(", "));
                 String necessity = choice.getNecessity() == Necessity.OPTIONAL ? "necessity=False" : "necessity=True";
-                return "rune_check_one_of(" + receiver + ", " + attrs + ", " + necessity + ")";
+                return "_rune_check_one_of(" + receiver + ", " + attrs + ", " + necessity + ")";
             }
             default -> throw new UnsupportedOperationException(
                     "Unsupported expression type of " + expr.getClass().getSimpleName());
@@ -444,25 +444,25 @@ public final class PythonExpressionGenerator {
                 // before navigating the next step of a nested choice path.
                 String result = arg;
                 for (String step : path) {
-                    result = "rune_resolve_attr_values(" + result + ", \"" + step + "\")";
+                    result = "_rune_resolve_attr_values(" + result + ", \"" + step + "\")";
                 }
                 return result;
             }
-            // Single: chain rune_resolve_attr calls.
+            // Single: chain _rune_resolve_attr calls.
             String result = arg;
             for (String step : path) {
-                result = "rune_resolve_attr(" + result + ", \"" + step + "\")";
+                result = "_rune_resolve_attr(" + result + ", \"" + step + "\")";
             }
             return result;
         }
 
-        // Narrowed values may still be wrapped in a copy-on-write proxy (rune_cow), which is
+        // Narrowed values may still be wrapped in a copy-on-write proxy (_rune_cow), which is
         // not a subclass of the wrapped type, so the isinstance check must unwrap first.
         String targetTypeName = typeReference((Data) expr.getType());
         if (isMulti) {
-            return "[_x for _x in (" + arg + " or []) if isinstance(rune_unwrap(_x), " + targetTypeName + ")]";
+            return "[_x for _x in (" + arg + " or []) if isinstance(_rune_unwrap(_x), " + targetTypeName + ")]";
         }
-        return "(_x if isinstance(rune_unwrap(_x := (" + arg + ")), " + targetTypeName + ") else None)";
+        return "(_x if isinstance(_rune_unwrap(_x := (" + arg + ")), " + targetTypeName + ") else None)";
     }
 
     private List<String> findChoiceOptionPath(RChoiceType choiceType, ChoiceOption targetOption) {
@@ -490,7 +490,7 @@ public final class PythonExpressionGenerator {
             String ifExpr = generateExpression(expr.getIf(), scope);
             String ifThen = generateExpression(expr.getIfthen(), scope);
             String elseThen = generateElse(expr, scope);
-            return "if_cond_fn(%s, lambda: %s, lambda: %s)".formatted(ifExpr, ifThen, elseThen);
+            return "_if_cond_fn(%s, lambda: %s, lambda: %s)".formatted(ifExpr, ifThen, elseThen);
         }
         // Top-level scope: assign ID before recursing into sub-expressions so that
         // pre-order numbering is preserved (outer conditional gets a lower ID than inner).
@@ -506,7 +506,7 @@ public final class PythonExpressionGenerator {
                     return %s
                 """.formatted(currentId, ifThen, currentId, elseThen).stripIndent();
         ifCondBlocks.add(ifBlocks);
-        return "if_cond_fn(%s, _then_fn%d, _else_fn%d)".formatted(ifExpr, currentId, currentId);
+        return "_if_cond_fn(%s, _then_fn%d, _else_fn%d)".formatted(ifExpr, currentId, currentId);
     }
 
     /**
@@ -598,7 +598,7 @@ public final class PythonExpressionGenerator {
             right = "NONE";
         }
         String receiver = generateExpression(expr.getReceiver(), scope);
-        return (receiver == null) ? right : "rune_resolve_attr(" + receiver + ", \"" + right + "\")";
+        return (receiver == null) ? right : "_rune_resolve_attr(" + receiver + ", \"" + right + "\")";
     }
 
     private String generateThenOperation(ThenOperation expr, PythonExpressionScope scope) {
@@ -668,13 +668,13 @@ public final class PythonExpressionGenerator {
         String resolveCall = param + ".resolve_ref_key(\"" + fieldName + "\")";
         String existsCall;
         if (existsExpr.getModifier() == ExistsModifier.SINGLE) {
-            existsCall = "rune_attr_exists(" + resolveCall + ", \"single\")";
+            existsCall = "_rune_attr_exists(" + resolveCall + ", \"single\")";
         } else if (existsExpr.getModifier() == ExistsModifier.MULTIPLE) {
-            existsCall = "rune_attr_exists(" + resolveCall + ", \"multiple\")";
+            existsCall = "_rune_attr_exists(" + resolveCall + ", \"multiple\")";
         } else {
-            existsCall = "rune_attr_exists(" + resolveCall + ")";
+            existsCall = "_rune_attr_exists(" + resolveCall + ")";
         }
-        String filterExpr = "rune_filter(" + param + ", lambda " + param + ": " + existsCall + ")";
+        String filterExpr = "_rune_filter(" + param + ", lambda " + param + ": " + existsCall + ")";
         return "(lambda " + param + ": " + filterExpr + ")(" + rawArg + ")";
     }
 
@@ -744,7 +744,7 @@ public final class PythonExpressionGenerator {
                 + (allNames.size() == 1 ? "," : "");
         String requiredSet = requiredNames.stream().map(n -> "\"" + n + "\"").collect(Collectors.joining(", "));
         return "(lambda _p: _p is not None and {n for n in (" + allTuple
-                + ") if rune_attr_exists(rune_resolve_attr(_p, n))} == {" + requiredSet + "})(" + parent + ")";
+                + ") if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {" + requiredSet + "})(" + parent + ")";
     }
 
     private String generateOneOfOperation(OneOfOperation expr, PythonExpressionScope scope) {
@@ -762,10 +762,10 @@ public final class PythonExpressionGenerator {
                 String attrs = dt.getAllAttributes().stream()
                         .map(a -> "'" + a.getName() + "'")
                         .collect(Collectors.joining(", "));
-                return "rune_check_one_of(" + argument + ", " + attrs + ", necessity=True)";
+                return "_rune_check_one_of(" + argument + ", " + attrs + ", necessity=True)";
             }
         }
-        return "rune_check_one_of(" + argument + ", necessity=True)";
+        return "_rune_check_one_of(" + argument + ", necessity=True)";
     }
 
     /**
@@ -795,7 +795,7 @@ public final class PythonExpressionGenerator {
             return "(lambda " + param + ": " + param + " if " + param + " is not None and (" + filterExpression
                     + ") else None)(" + argument + ")";
         }
-        return "rune_filter(" + argument + ", lambda " + param + ": " + filterExpression + ")";
+        return "_rune_filter(" + argument + ", lambda " + param + ": " + filterExpression + ")";
     }
 
     private String generateMapOperation(MapOperation expr, PythonExpressionScope scope) {
@@ -840,7 +840,7 @@ public final class PythonExpressionGenerator {
                 .map(part -> expr.getValues().stream()
                         .filter(pair -> part.equals(pair.getKey().getName()))
                         .findFirst()
-                        .map(pair -> "rune_unwrap(" + generateExpression(pair.getValue(), scope) + ")")
+                        .map(pair -> "_rune_unwrap(" + generateExpression(pair.getValue(), scope) + ")")
                         .orElse("None"))
                 .collect(Collectors.joining(", "));
         return "(lambda " + parameters + ": None if None in (" + parameters + ") else " + construction + ")("
@@ -895,11 +895,11 @@ public final class PythonExpressionGenerator {
         }
         RosettaFeature optionGuard = caseGuard.getChoiceOptionGuard();
         if (optionGuard != null) {
-            return "rune_resolve_attr(switchAttribute,\"" + optionGuard.getName() + "\")";
+            return "_rune_resolve_attr(switchAttribute,\"" + optionGuard.getName() + "\")";
         }
         Data dataGuard = caseGuard.getDataGuard();
         if (dataGuard != null) {
-            return "rune_resolve_attr(switchAttribute,\"" + dataGuard.getName() + "\")";
+            return "_rune_resolve_attr(switchAttribute,\"" + dataGuard.getName() + "\")";
         }
         throw new UnsupportedOperationException("Unsupported SwitchCaseGuard type");
     }
@@ -918,7 +918,7 @@ public final class PythonExpressionGenerator {
         } else if (symbol instanceof ClosureParameter) {
             return symbol.getName();
         } else if (symbol instanceof ShortcutDeclaration) {
-            return "rune_resolve_attr(self, \"" + symbol.getName() + "\")";
+            return "_rune_resolve_attr(self, \"" + symbol.getName() + "\")";
         } else if (symbol instanceof RosettaMetaType metaType) {
             String metaDataName = PythonCodeGeneratorUtil.mapMetaTypeToMetaDataName(metaType.getName());
             String functionName = (metaDataName.startsWith(("ref"))) ? ".resolve_ref_key" : ".get_meta";
@@ -934,7 +934,7 @@ public final class PythonExpressionGenerator {
             return scope.shadowedSymbols().get(s);
         }
         String receiver = functionInputs.contains(s) ? "self" : scope.receiver();
-        return "rune_resolve_attr(" + receiver + ", \"" + s.getName() + "\")";
+        return "_rune_resolve_attr(" + receiver + ", \"" + s.getName() + "\")";
     }
 
     /**
@@ -951,7 +951,7 @@ public final class PythonExpressionGenerator {
         boolean argumentIsEnum = typeSystem.stripFromTypeAliases(
                 typeProvider.getRMetaAnnotatedType(toEnum.getArgument()).getRType()) instanceof REnumType;
         String lookup = argumentIsEnum
-                ? enumName + ".__members__.get(rune_unwrap(v).name)"
+                ? enumName + ".__members__.get(_rune_unwrap(v).name)"
                 : "next((m for m in " + enumName + " if m.value == v), None)";
         return "(lambda v: None if v is None else " + lookup + ")(" + argument + ")";
     }
@@ -997,7 +997,7 @@ public final class PythonExpressionGenerator {
         } else {
             funcName = context.getBundleObjectName(s);
         }
-        return "rune_call_unchecked(" + funcName + ", " + args + ")";
+        return "_rune_call_unchecked(" + funcName + ", " + args + ")";
     }
 
     private String generateBinaryExpression(RosettaBinaryOperation expr, PythonExpressionScope scope) {
@@ -1008,31 +1008,31 @@ public final class PythonExpressionGenerator {
             String op = mod.getOperator();
             if (mod.getCardMod() == CardinalityModifier.ANY) {
                 // any <op> y  — cross-product, handles scalar or list rhs
-                return "rune_any_elements(" + left + ", \"" + op + "\", " + right + ")";
+                return "_rune_any_elements(" + left + ", \"" + op + "\", " + right + ")";
             } else if (mod.getCardMod() == CardinalityModifier.ALL) {
                 if ("<>".equals(op) && !cardinalityProvider.isMulti(mod.getRight())) {
                     // all <> scalar  ≡  not any(el == y for el in x)
-                    // De Morgan avoids rune_all_elements pairwise zip which fails when len(x) != len([y])
-                    return "(not rune_any_elements(" + left + ", \"=\", " + right + "))";
+                    // De Morgan avoids _rune_all_elements pairwise zip which fails when len(x) != len([y])
+                    return "(not _rune_any_elements(" + left + ", \"=\", " + right + "))";
                 }
                 if (!cardinalityProvider.isMulti(mod.getRight())) {
                     // all <op> scalar  — every item is compared to the value. As in Java, an empty
                     // list or an absent value gives False.
                     return "(lambda _items, _value: _value is not None and len(_items) > 0 and "
-                            + "all(rune_all_elements(_item, \"" + op + "\", _value) for _item in _items))("
-                            + "[_item for _item in rune_flatten_list(" + left + ") if _item is not None], "
+                            + "all(_rune_all_elements(_item, \"" + op + "\", _value) for _item in _items))("
+                            + "[_item for _item in _rune_flatten_list(" + left + ") if _item is not None], "
                             + right + ")";
                 }
-                // all <op> list  — rune_all_elements pairwise is correct when both sides are lists
-                return "rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
+                // all <op> list  — _rune_all_elements pairwise is correct when both sides are lists
+                return "_rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
             } else {
                 // no cardinality modifier — plain list equality/inequality
                 if ("<>".equals(op)) {
                     // x <> y  ≡  not (x and y are pairwise equal)
-                    return "(not rune_all_elements(" + left + ", \"=\", " + right + "))";
+                    return "(not _rune_all_elements(" + left + ", \"=\", " + right + "))";
                 }
                 // x = y  — pairwise equality
-                return "rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
+                return "_rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
             }
         } else if (expr instanceof ArithmeticOperation) {
             // As in Rune (MapperMaths in Java), the result is absent when either operand is absent
@@ -1045,9 +1045,9 @@ public final class PythonExpressionGenerator {
                         + generateExpression(expr.getRight(), scope) + ")";
                 case "<>" -> "(" + generateExpression(expr.getLeft(), scope) + " != "
                         + generateExpression(expr.getRight(), scope) + ")";
-                case "contains" -> "rune_contains(" + generateExpression(expr.getLeft(), scope) + ", "
+                case "contains" -> "_rune_contains(" + generateExpression(expr.getLeft(), scope) + ", "
                         + generateExpression(expr.getRight(), scope) + ")";
-                case "disjoint" -> "rune_disjoint(" + generateExpression(expr.getLeft(), scope) + ", "
+                case "disjoint" -> "_rune_disjoint(" + generateExpression(expr.getLeft(), scope) + ", "
                         + generateExpression(expr.getRight(), scope) + ")";
                 case "join" -> "(lambda items, sep: (sep or \"\").join(x for x in (items or []) if x is not None) if items is not None else None)("
                         + generateExpression(expr.getLeft(), scope) + ", " + generateExpression(expr.getRight(), scope) + ")";
@@ -1104,7 +1104,7 @@ public final class PythonExpressionGenerator {
     private String generateConditionBoilerPlate(Condition cond, int nConditions, Set<String> imports) {
         PythonCodeWriter writer = new PythonCodeWriter();
         writer.newLine();
-        writer.appendLine("@rune_condition");
+        writer.appendLine("@_rune_condition");
         String name = cond.getName() != null ? cond.getName() : "";
         writer.appendLine("def condition_" + nConditions + "_" + name + "(self):");
         writer.indent();
@@ -1121,7 +1121,7 @@ public final class PythonExpressionGenerator {
     private String generateFunctionConditionBoilerPlate(Condition cond, int nConditions, String conditionType) {
         PythonCodeWriter writer = new PythonCodeWriter();
         writer.newLine();
-        writer.appendLine("@rune_local_condition(" + conditionType + ")");
+        writer.appendLine("@_rune_local_condition(" + conditionType + ")");
         String name = cond.getName() != null ? cond.getName() : "";
         writer.appendLine("def condition_" + nConditions + "_" + name + "():");
         writer.indent();
@@ -1242,13 +1242,13 @@ public final class PythonExpressionGenerator {
                 }
                 String option = "switchAttribute";
                 for (String step : path) {
-                    option = "rune_resolve_attr(" + option + ", \"" + step + "\")";
+                    option = "_rune_resolve_attr(" + option + ", \"" + step + "\")";
                 }
                 writer.appendLine(prefix + "(caseValue := " + option + ") is not None:");
                 call = funcName + "(caseValue)";
             } else if (guard.getDataGuard() != null) {
                 // Copy-on-write proxies aren't subclasses of the type they wrap, so unwrap first
-                writer.appendLine(prefix + "isinstance(rune_unwrap(switchAttribute), "
+                writer.appendLine(prefix + "isinstance(_rune_unwrap(switchAttribute), "
                         + typeReference(guard.getDataGuard()) + "):");
                 call = funcName + "(switchAttribute)";
             } else {
@@ -1299,7 +1299,7 @@ public final class PythonExpressionGenerator {
             return withMetaType + "(" + arg + ", " + kwargs + ")";
         }
 
-        // Enum type: use EnumWithMetaMixin.deserialize as the public factory.
+        // Enum type: use _EnumWithMetaMixin._deserialize as the public factory.
         // Keys must be @-prefixed in the dict since deserialize receives serialised form.
         // The class reference uses the dotted module path consistent with how enum values
         // are referenced elsewhere in function bodies (namespace.EnumName.EnumName).
@@ -1323,7 +1323,7 @@ public final class PythonExpressionGenerator {
             String allowedMeta = mappedEntries.stream()
                     .map(e -> "'" + e[0] + "'")
                     .collect(Collectors.joining(", "));
-            return enumType + ".deserialize({'@data': " + arg + ", " + dictEntries + "}, allowed_meta={" + allowedMeta + "})";
+            return enumType + "._deserialize({'@data': " + arg + ", " + dictEntries + "}, allowed_meta={" + allowedMeta + "})";
         }
 
         // Complex type (BaseDataClass subclass): mutate in-place via set_meta.
@@ -1384,7 +1384,7 @@ public final class PythonExpressionGenerator {
         // copy-on-write proxies.
         return "(lambda items: (lambda _items, _values: [_item for _i, _item in enumerate(_items) "
                 + "if _values[_i] not in _values[:_i]])("
-                + "[x for x in items if x is not None], [rune_unwrap(x) for x in items if x is not None]) "
+                + "[x for x in items if x is not None], [_rune_unwrap(x) for x in items if x is not None]) "
                 + "if items is not None else None)(" + arg + ")";
     }
 
@@ -1411,16 +1411,16 @@ public final class PythonExpressionGenerator {
         String arg = generateExpression(count.getArgument(), scope);
         // Models define __iter__ over their fields, and function inputs are proxies that
         // appear to have it, so a single model object must not be treated as a collection.
-        return "(lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(" + arg + ")";
+        return "(lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(" + arg + ")";
     }
 
     private String generateExistsOperation(RosettaExistsExpression exists, PythonExpressionScope scope) {
         String arg = generateExpression(exists.getArgument(), scope);
         if (exists.getModifier() == ExistsModifier.SINGLE) {
-            return "rune_attr_exists(" + arg + ", \"single\")";
+            return "_rune_attr_exists(" + arg + ", \"single\")";
         } else if (exists.getModifier() == ExistsModifier.MULTIPLE) {
-            return "rune_attr_exists(" + arg + ", \"multiple\")";
+            return "_rune_attr_exists(" + arg + ", \"multiple\")";
         }
-        return "rune_attr_exists(" + arg + ")";
+        return "_rune_attr_exists(" + arg + ")";
     }
 }

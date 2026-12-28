@@ -22,7 +22,7 @@ import jakarta.inject.Inject;
  *
  * Expected emission rules:
  *   - Basic type:   StrWithMeta(arg, scheme=val) / NumberWithMeta(arg, id=val) etc.
- *   - Enum type:    EnumType.deserialize({'@data': arg, '@scheme': val}, allowed_meta=set())
+ *   - Enum type:    EnumType._deserialize({'@data': arg, '@scheme': val}, allowed_meta=set())
  *   - Complex type: (lambda _wm: (_wm.set_meta(check_allowed=False, location=val), _wm)[-1])(arg)
  */
 @ExtendWith(InjectionExtension.class)
@@ -51,7 +51,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -71,7 +71,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { id: idVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), id=rune_resolve_attr(self, \"idVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), id=_rune_resolve_attr(self, \"idVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -91,7 +91,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "NumberWithMeta(rune_resolve_attr(self, \"val\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "NumberWithMeta(_rune_resolve_attr(self, \"val\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -113,7 +113,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { id: idVal, scheme: schemeVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), id=rune_resolve_attr(self, \"idVal\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), id=_rune_resolve_attr(self, \"idVal\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -137,7 +137,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "com.rosetta.test.model.MyEnum.MyEnum.deserialize({'@data': rune_resolve_attr(self, \"val\"), '@scheme': rune_resolve_attr(self, \"schemeVal\")}, allowed_meta={'@scheme'})");
+                "com.rosetta.test.model.MyEnum.MyEnum._deserialize({'@data': _rune_resolve_attr(self, \"val\"), '@scheme': _rune_resolve_attr(self, \"schemeVal\")}, allowed_meta={'@scheme'})");
     }
 
     /**
@@ -167,9 +167,9 @@ public class PythonWithMetaExpressionTest {
                 .findFirst()
                 .orElseThrow();
         testUtils.assertGeneratedContainsExpectedString(function,
-                "result = finos.com.rosetta.test.model.MyEnum.MyEnum.deserialize(");
+                "result = finos.com.rosetta.test.model.MyEnum.MyEnum._deserialize(");
         testUtils.assertGeneratedDoesNotContain(function,
-                "result = com.rosetta.test.model.MyEnum.MyEnum.deserialize(");
+                "result = com.rosetta.test.model.MyEnum.MyEnum._deserialize(");
     }
 
     // -------------------------------------------------------------------------
@@ -192,7 +192,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { location: keyVal }
                 """,
-                "(lambda _wm: (_wm.set_meta(check_allowed=False, location=rune_resolve_attr(self, \"keyVal\")), _wm)[-1])(rune_resolve_attr(self, \"val\"))");
+                "(lambda _wm: (_wm.set_meta(check_allowed=False, location=_rune_resolve_attr(self, \"keyVal\")), _wm)[-1])(_rune_resolve_attr(self, \"val\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -215,7 +215,7 @@ public class PythonWithMetaExpressionTest {
                     set result:
                         val with-meta { address: addrVal }
                 """,
-                "(lambda _wm: (_wm.set_meta(check_allowed=False, address=rune_resolve_attr(self, \"addrVal\")), _wm)[-1])(rune_resolve_attr(self, \"val\"))");
+                "(lambda _wm: (_wm.set_meta(check_allowed=False, address=_rune_resolve_attr(self, \"addrVal\")), _wm)[-1])(_rune_resolve_attr(self, \"val\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -256,7 +256,7 @@ public class PythonWithMetaExpressionTest {
                             then filter reference exists
                             then first
                 """,
-                "rune_filter(item, lambda item: rune_attr_exists(item.resolve_ref_key(\"ref\")))");
+                "_rune_filter(item, lambda item: _rune_attr_exists(item.resolve_ref_key(\"ref\")))");
     }
 
     // -------------------------------------------------------------------------
@@ -286,6 +286,6 @@ public class PythonWithMetaExpressionTest {
                             filter partyReference -> reference exists
                             then only-element
                 """,
-                "rune_filter(rune_resolve_attr(self, \"counterparties\"), lambda item: rune_attr_exists(item.resolve_ref_key(\"partyReference\")))");
+                "_rune_filter(_rune_resolve_attr(self, \"counterparties\"), lambda item: _rune_attr_exists(item.resolve_ref_key(\"partyReference\")))");
     }
 }

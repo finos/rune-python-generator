@@ -88,7 +88,7 @@ java -jar generator.jar \
 
 ### Registration and Discovery
 
-The generated package's top-level `__init__.py` calls `rune_attempt_register_native_functions` during module initialisation. This mechanism:
+The generated package's top-level `__init__.py` calls `_rune_attempt_register_native_functions` during module initialisation. This mechanism:
 
 1. Identifies all functions flagged as native during generation.
 2. Attempts to dynamically import each from its canonical path under `rune.native` (no prefix) or `<prefix>.rune.native` (with prefix).
@@ -96,7 +96,7 @@ The generated package's top-level `__init__.py` calls `rune_attempt_register_nat
 
 ### The Runtime Hook
 
-At runtime, generated wrappers call `rune_execute_native`. If a function is called but no implementation was successfully registered, it raises `NotImplementedError` listing the available functions.
+At runtime, generated wrappers call `_rune_execute_native`. If a function is called but no implementation was successfully registered, it raises `NotImplementedError` listing the available functions.
 
 ---
 
@@ -239,10 +239,10 @@ The generator copies `RoundToNearest.py` into `build/python/src/rune/native/rose
 **Generated wrapper for `RoundToNearest`**:
 
 ```python
-@replaceable
+@_replaceable
 @validate_call
 def RoundToNearest(value: Decimal, digits: int, roundingMode: RoundingModeEnum) -> Decimal:
-    roundedValue = rune_execute_native(
+    roundedValue = _rune_execute_native(
         'rosetta_dsl.test.functions.RoundToNearest', value, digits, roundingMode)
     return roundedValue
 ```
@@ -250,7 +250,7 @@ def RoundToNearest(value: Decimal, digits: int, roundingMode: RoundingModeEnum) 
 **Generated code for `RoundUp`**:
 
 ```python
-@replaceable
+@_replaceable
 @validate_call
 def RoundUp(value: Decimal, digits: int) -> Decimal:
     roundedValue = RoundToNearest(value, digits, RoundingModeEnum.UP)
@@ -269,7 +269,7 @@ If the package is generated with `-x finos`, the output location becomes:
 build/python/src/finos/rune/native/rosetta_dsl/test/functions/RoundToNearest.py
 ```
 
-The import path used by `rune_attempt_register_native_functions` becomes:
+The import path used by `_rune_attempt_register_native_functions` becomes:
 
 ```
 finos.rune.native.rosetta_dsl.test.functions.RoundToNearest

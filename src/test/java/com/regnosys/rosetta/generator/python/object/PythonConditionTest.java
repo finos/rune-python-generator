@@ -54,10 +54,10 @@ public class PythonConditionTest {
             "bar: Optional[str] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "baz: Optional[str] = Field(None, description='')");
-        testUtils.assertGeneratedContainsExpectedString(pythonString, "@rune_condition");
+        testUtils.assertGeneratedContainsExpectedString(pythonString, "@_rune_condition");
         testUtils.assertGeneratedContainsExpectedString(pythonString, "def condition_0_(self):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"bar\"), \"=\", \"Y\"), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, \"bar\"), \"=\", \"Y\"), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -81,7 +81,7 @@ public class PythonConditionTest {
             "class Foo(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString, "def condition_0_(self):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, \"bar\")), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_attr_exists(_rune_resolve_attr(self, \"bar\")), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -108,7 +108,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Quote(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice.serializer(), QuotePrice.validator()] = Field(None, description='')");
+            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice._serializer(), QuotePrice._validator()] = Field(None, description='')");
 
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class QuotePrice(BaseDataClass):");
@@ -144,7 +144,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Quote(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice.serializer(), QuotePrice.validator()] = Field(None, description='')");
+            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice._serializer(), QuotePrice._validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(pythonString, "def condition_0_Quote_Price(self):");
     }
 
@@ -166,9 +166,9 @@ public class PythonConditionTest {
             """).toString();
 
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice.serializer(), QuotePrice.validator()] = Field(None, description='')");
+            "quotePrice: Annotated[Optional[QuotePrice], QuotePrice._serializer(), QuotePrice._validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "return rune_all_elements(rune_resolve_attr(rune_resolve_attr(self, \"quotePrice\"), \"bidPrice\"), \"=\", Decimal('0.0'))");
+            "return _rune_all_elements(_rune_resolve_attr(_rune_resolve_attr(self, \"quotePrice\"), \"bidPrice\"), \"=\", Decimal('0.0'))");
     }
 
     /**
@@ -195,7 +195,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Quote(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "return rune_all_elements(rune_call_unchecked(Foo, rune_resolve_attr(self, \"price\")), \"=\", Decimal('5.0'))");
+            "return _rune_all_elements(_rune_call_unchecked(Foo, _rune_resolve_attr(self, \"price\")), \"=\", Decimal('5.0'))");
     }
 
     /**
@@ -223,7 +223,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Quote(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, \"price\")), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_attr_exists(_rune_resolve_attr(self, \"price\")), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -245,7 +245,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Coin(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"head\"), \"=\", True), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, \"head\"), \"=\", True), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -267,7 +267,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Coin(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"tail\"), \"=\", True), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, \"tail\"), \"=\", True), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -289,7 +289,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Coin(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"tail\"), \"=\", False), _then_fn0, _else_fn0)");
+            "_result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, \"tail\"), \"=\", False), _then_fn0, _else_fn0)");
     }
 
     /**
@@ -309,7 +309,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class CondTest(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = rune_all_elements((lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(rune_resolve_attr(self, \"multiAttr\")), \">=\", 0)");
+            "_result = _rune_all_elements((lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(_rune_resolve_attr(self, \"multiAttr\")), \">=\", 0)");
     }
 
     /**
@@ -338,7 +338,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Bar(Foo):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = rune_attr_exists(rune_resolve_attr(self, \"y\"))");
+            "_result = _rune_attr_exists(_rune_resolve_attr(self, \"y\"))");
     }
 
     /**
@@ -367,7 +367,7 @@ public class PythonConditionTest {
         testUtils.assertGeneratedContainsExpectedString(pythonString,
             "class Bar(Foo):");
         testUtils.assertGeneratedContainsExpectedString(pythonString,
-            "_result = rune_attr_exists(rune_resolve_attr(self, \"y\"))");
+            "_result = _rune_attr_exists(_rune_resolve_attr(self, \"y\"))");
     }
 
     // -----------------------------------------------------------------------
@@ -394,10 +394,10 @@ public class PythonConditionTest {
                     a0: Optional[str] = Field(None, description='')
                     a1: Optional[str] = Field(None, description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_C1(self):
                         item = self
-                        _result = (rune_attr_exists(rune_resolve_attr(self, "a0")) or rune_attr_exists(rune_resolve_attr(self, "a1")))
+                        _result = (_rune_attr_exists(_rune_resolve_attr(self, "a0")) or _rune_attr_exists(_rune_resolve_attr(self, "a1")))
                         return True if _result is None else _result""");
     }
 
@@ -430,13 +430,13 @@ public class PythonConditionTest {
                     Test optional string
                     \"""
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestChoice(self):
                         \"""
                         Test choice description.
                         \"""
                         item = self
-                        return rune_check_one_of(item, 'testTypeValue1', 'testTypeValue2', necessity=False)
+                        return _rune_check_one_of(item, 'testTypeValue1', 'testTypeValue2', necessity=False)
                 """);
     }
 
@@ -458,16 +458,16 @@ public class PythonConditionTest {
                     attr1: Optional[str] = Field(None, description='')
                     attr2: Optional[str] = Field(None, description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestIfThen(self):
                         item = self
                         def _then_fn0():
-                            return rune_attr_exists(rune_resolve_attr(self, "attr2"))
+                            return _rune_attr_exists(_rune_resolve_attr(self, "attr2"))
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "attr1")), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_attr_exists(_rune_resolve_attr(self, "attr1")), _then_fn0, _else_fn0)
                         return True if _result is None else _result""");
     }
 
@@ -503,10 +503,10 @@ public class PythonConditionTest {
                     a0: Optional[int] = Field(None, description='')
                     a1: Optional[int] = Field(None, description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_(self):
                         item = self
-                        return rune_check_one_of(item, 'a0', 'a1', necessity=True)
+                        return _rune_check_one_of(item, 'a0', 'a1', necessity=True)
                 """);
         testUtils.assertGeneratedContainsExpectedString(
                 pythonString,
@@ -515,37 +515,37 @@ public class PythonConditionTest {
                     model_config = ConfigDict(defer_build=True)
                     intValue1: Optional[int] = Field(None, description='')
                     intValue2: Optional[int] = Field(None, description='')
-                    aValue: Annotated[A, A.serializer(), A.validator()] = Field(..., description='')
+                    aValue: Annotated[A, A._serializer(), A._validator()] = Field(..., description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_Rule(self):
                         item = self
-                        _result = rune_all_elements(rune_resolve_attr(self, "intValue1"), "<", 100)
+                        _result = _rune_all_elements(_rune_resolve_attr(self, "intValue1"), "<", 100)
                         return True if _result is None else _result
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_1_OneOrTwo(self):
                         \"""
                         Choice rule to represent an FpML choice construct.
                         \"""
                         item = self
-                        return rune_check_one_of(item, 'intValue1', 'intValue2', necessity=False)
+                        return _rune_check_one_of(item, 'intValue1', 'intValue2', necessity=False)
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_2_ReqOneOrTwo(self):
                         \"""
                         Choice rule to represent an FpML choice construct.
                         \"""
                         item = self
-                        return rune_check_one_of(item, 'intValue1', 'intValue2', necessity=True)
+                        return _rune_check_one_of(item, 'intValue1', 'intValue2', necessity=True)
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_3_SecondOneOrTwo(self):
                         \"""
                         FpML specifies a choice between adjustedDate and [unadjustedDate (required), dateAdjutsments (required), adjustedDate (optional)].
                         \"""
                         item = self
-                        _result = ((rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "aValue"), "a0")) or ((rune_attr_exists(rune_resolve_attr(self, "intValue2")) and rune_attr_exists(rune_resolve_attr(self, "intValue1"))) and rune_attr_exists(rune_resolve_attr(self, "intValue1")))) or ((rune_attr_exists(rune_resolve_attr(self, "intValue2")) and rune_attr_exists(rune_resolve_attr(self, "intValue1"))) and (not rune_attr_exists(rune_resolve_attr(self, "intValue1")))))
+                        _result = ((_rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "aValue"), "a0")) or ((_rune_attr_exists(_rune_resolve_attr(self, "intValue2")) and _rune_attr_exists(_rune_resolve_attr(self, "intValue1"))) and _rune_attr_exists(_rune_resolve_attr(self, "intValue1")))) or ((_rune_attr_exists(_rune_resolve_attr(self, "intValue2")) and _rune_attr_exists(_rune_resolve_attr(self, "intValue1"))) and (not _rune_attr_exists(_rune_resolve_attr(self, "intValue1")))))
                         return True if _result is None else _result
                 """);
     }
@@ -571,16 +571,16 @@ public class PythonConditionTest {
                     attr2: Optional[str] = Field(None, description='')
                     attr3: Optional[str] = Field(None, description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestIfThenElse(self):
                         item = self
                         def _then_fn0():
-                            return rune_attr_exists(rune_resolve_attr(self, "attr2"))
+                            return _rune_attr_exists(_rune_resolve_attr(self, "attr2"))
 
                         def _else_fn0():
-                            return rune_attr_exists(rune_resolve_attr(self, "attr3"))
+                            return _rune_attr_exists(_rune_resolve_attr(self, "attr3"))
 
-                        _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "attr1")), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_attr_exists(_rune_resolve_attr(self, "attr1")), _then_fn0, _else_fn0)
                         return True if _result is None else _result""");
     }
 
@@ -601,10 +601,10 @@ public class PythonConditionTest {
                     a: Optional[Decimal] = Field(None, description='')
                     b: Optional[Decimal] = Field(None, description='')
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_(self):
                         item = self
-                        _result = rune_all_elements(rune_resolve_attr(self, "a"), "<=", rune_resolve_attr(self, "b"))
+                        _result = _rune_all_elements(_rune_resolve_attr(self, "a"), "<=", _rune_resolve_attr(self, "b"))
                         return True if _result is None else _result""");
     }
 
@@ -637,10 +637,10 @@ public class PythonConditionTest {
                 intType: Optional[int] = Field(None, description='')
                 stringType: Optional[str] = Field(None, description='')
 
-                @rune_condition
+                @_rune_condition
                 def condition_0_Choice(self):
                     item = self
-                    return rune_check_one_of(item, 'intType', 'stringType', necessity=True)
+                    return _rune_check_one_of(item, 'intType', 'stringType', necessity=True)
             """;
         testUtils.assertGeneratedContainsExpectedString(choicePython, expectedChoice);
     }
@@ -729,6 +729,6 @@ public class PythonConditionTest {
                 """);
         String generatedPython = python.get("src/com/rosetta/test/model/Foo.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rune_check_one_of(item, 'b', 'c', necessity=True)");
+                "_rune_check_one_of(item, 'b', 'c', necessity=True)");
     }
 }

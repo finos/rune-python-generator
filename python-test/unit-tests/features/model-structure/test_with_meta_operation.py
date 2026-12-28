@@ -7,7 +7,7 @@
 
 from decimal import Decimal
 
-from rune.runtime.metadata import StrWithMeta, BaseMetaDataMixin, EnumWithMetaMixin
+from rune.runtime.metadata import StrWithMeta, _BaseMetaDataMixin, _EnumWithMetaMixin
 
 from rosetta_dsl.test.model.with_meta_operation.CurrencyEnum import CurrencyEnum
 from rosetta_dsl.test.model.with_meta_operation.Quantity import Quantity
@@ -69,7 +69,7 @@ def test_with_meta_string_id_metadata_attached():
 def test_with_meta_enum_scheme_returns_meta_capable_object():
     """Result of with-meta { scheme: ... } on an enum supports metadata."""
     result = AddSchemeToEnum(CurrencyEnum.USD, "http://fpml.org/coding-scheme/currency")
-    assert isinstance(result, BaseMetaDataMixin)
+    assert isinstance(result, _BaseMetaDataMixin)
 
 
 def test_with_meta_enum_scheme_value_preserved():

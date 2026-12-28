@@ -250,10 +250,10 @@ public final class PythonAttributeProcessor {
     }
 
     private String getRuneAnnotationArgs(List<String> validators, String typeName) {
-        String serializer = String.format("%s.serializer()", typeName);
+        String serializer = String.format("%s._serializer()", typeName);
         String validator;
         if (validators.isEmpty()) {
-            validator = String.format("%s.validator()", typeName);
+            validator = String.format("%s._validator()", typeName);
         } else {
             String joinedValidators = validators.stream()
                     .map(v -> String.format("'%s'", v))
@@ -261,7 +261,7 @@ public final class PythonAttributeProcessor {
             if (validators.size() == 1) {
                 joinedValidators += ", ";
             }
-            validator = String.format("%s.validator((%s))", typeName, joinedValidators);
+            validator = String.format("%s._validator((%s))", typeName, joinedValidators);
         }
         return String.format("%s, %s", serializer, validator);
     }
@@ -534,7 +534,7 @@ public final class PythonAttributeProcessor {
         public String build(boolean includeRuneAnnotations) {
             String type = baseType;
             if (hasReference) {
-                type += " | BaseReference";
+                type += " | _BaseReference";
             }
             if (fieldProperties.isPresent()) {
                 type = String.format("Annotated[%s, Field(%s)]", type, fieldProperties.get());

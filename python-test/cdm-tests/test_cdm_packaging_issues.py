@@ -85,7 +85,7 @@ def test_price_quantity_triangulation_accepts_scalar_quantity():
     '''PriceQuantityTriangulation must accept a single NonNegativeQuantitySchedule.
 
     Regression test. CDM's PriceQuantity.quantity is a scalar (0..1) field, but the
-    generated `quantity extract ...` used to iterate over it as a list. Inside rune_cow
+    generated `quantity extract ...` used to iterate over it as a list. Inside _rune_cow
     the value is a _COWObject, so the function raised TypeError. The generator now
     applies extract to a single value directly.
     '''
@@ -111,7 +111,7 @@ def test_now_function_raises_not_implemented():
     does not register a native implementation.
 
     Root cause: Now is declared [codeImplementation] in the CDM model; the
-    generator emits a native-function stub that calls rune_execute_native, but
+    generator emits a native-function stub that calls _rune_execute_native, but
     CDM's packaging does not register the implementation.  This is a CDM
     packaging issue (not a generator or runtime issue) — the generator provides
     the registration mechanism; the CDM maintainers need to supply the

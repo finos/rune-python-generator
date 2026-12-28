@@ -14,7 +14,7 @@ Usage counts are taken from the full CDM repository (`common-domain-model`, `mas
 | Annotation Type | Description | Needs Generator Support? | Status | CDM Usage | DRR Usage | Implementation Details |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`metadata`** | Assigns special metadata behaviors (e.g., references, schemes) to fields or types. | **Y** | ✅ | 441 | 15 | Generates `_ALLOWED_METADATA`, `_KEY_REF_CONSTRAINTS`, and `Annotated[...]` types for Pydantic. |
-| **`codeImplementation`** | Indicates the function logic is implemented externally in the host language. | **Y** | ✅ | 49 | 21 | The generated function calls `rune_execute_native`, and the module calls `rune_attempt_register_native_functions` to register a Python implementation if one is installed. Without one, calling the function raises `NotImplementedError`. |
+| **`codeImplementation`** | Indicates the function logic is implemented externally in the host language. | **Y** | ✅ | 49 | 21 | The generated function calls `_rune_execute_native`, and the module calls `_rune_attempt_register_native_functions` to register a Python implementation if one is installed. Without one, calling the function raises `NotImplementedError`. |
 | `calculation` | Marks a function as performing mathematical or financial calculations. | **N** | ❌ | 33 | 0 | Marker only. Logic is generated via standard function patterns. |
 | `deprecated` | Indicates that a type, attribute, or function is slated for removal. | **N** | ❌ | 3 | 0 | Should map to `@deprecated` decorator or Pydantic `Field(deprecated=True)`. |
 | `rootType` | Identifies a type as a primary entry point or top-level document in the model. | **?** | ❌ | 16 | 42 | May require global registration or different serialization entry points. |
@@ -122,7 +122,7 @@ In CDM, the validation of codelist values is driven by the `FpMLCodingScheme` ty
 The Python output has three separate gaps:
 
 1. **The condition is not generated.** See `typeAlias` Named Condition Blocks above.
-2. **`LoadCodeList` has no Python implementation.** The generated stub calls `rune_execute_native(...)`. No native module is registered, so calling it, or calling `ValidateFpMLCodingSchemeDomain`, raises `NotImplementedError`. An application can register its own implementation with `rune_register_native()`.
+2. **`LoadCodeList` has no Python implementation.** The generated stub calls `_rune_execute_native(...)`. No native module is registered, so calling it, or calling `ValidateFpMLCodingSchemeDomain`, raises `NotImplementedError`. An application can register its own implementation with `rune_register_native()`.
 3. **The codelist JSON files are not packaged** in the Python distribution.
 
 **Impact**: Python validation accepts any string for a codelist-typed attribute, including on `rune_serialize`/`rune_deserialize` with their default validation. Java reports a `DATA_RULE` failure, but only when the validator is run. The gap is small today, but every enum migrated to a codelist moves a field from "bad values rejected at construction and on read" (the Python enum behaviour) to "bad values accepted". So the parity gap widens with each migration unless all three gaps are closed. Fixing gap 1 alone would cause validation to raise `NotImplementedError` until gaps 2 and 3 are addressed.
@@ -136,9 +136,9 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | Feature | Handled | Description |
 | :--- | :---: | :--- |
 | **ArithmeticOperation** | ✅ | Binary arithmetic (+, -, *, /) over two expressions. |
-| **AsOperation** | ✅ | The `as` operator (Rune DSL v10). Choice narrowing emits `rune_resolve_attr(arg, "OptionName")` (or `rune_resolve_attr_values(arg, "OptionName")` for multi-valued arguments); data type narrowing emits an `isinstance` check via the walrus operator, returning the narrowed value or `None` (or a filtered list comprehension for multi-valued arguments). |
+| **AsOperation** | ✅ | The `as` operator (Rune DSL v10). Choice narrowing emits `_rune_resolve_attr(arg, "OptionName")` (or `_rune_resolve_attr_values(arg, "OptionName")` for multi-valued arguments); data type narrowing emits an `isinstance` check via the walrus operator, returning the narrowed value or `None` (or a filtered list comprehension for multi-valued arguments). |
 | **AsKeyOperation** | ✅ | Emits `Reference(arg)` (or a list comprehension for multi-valued arguments). The DSL restricts `as-key` to attributes annotated with `[metadata reference]`, and the operand is always a keyed complex type (`[metadata key]`) — never a bare primitive. `Reference(obj)` calls `get_or_create_key()` on the live object, which is the correct runtime behaviour. `as-key` is purely assignment-side syntax (store by reference, not by value); the operand is always already in scope, so no graph-walking is needed. |
-| **ChoiceOperation** | ✅ | Handled within type conditions (via `rune_check_one_of`). |
+| **ChoiceOperation** | ✅ | Handled within type conditions (via `_rune_check_one_of`). |
 | **ComparisonOperation** | ✅ | Binary comparisons (e.g., <, <=, >, >=). |
 | **DefaultOperation** | ✅ | Binary fallback (use right when left is missing/empty). |
 | **DistinctOperation** | ✅ | Unary list operation removing duplicates. Returns a list that keeps the first of each equal item, in order. Filters nulls and propagates `None`. |
@@ -153,7 +153,7 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | **MapOperation** | ✅ | Projection or mapping of values (via `extract` keyword). Supported for both explicit and implicit parameters. |
 | **MaxOperation** | ✅ | Aggregation with null-filtering. Propagates `None` if input is `None`. |
 | **MinOperation** | ✅ | Aggregation with null-filtering. Propagates `None` if input is `None`. |
-| **OneOfOperation** | ✅ | `x one-of`: exactly one attribute of `x` is set. Generates `rune_check_one_of` over all attributes of the argument's type, taken at generation time. Supported in type conditions and as a general expression in functions. |
+| **OneOfOperation** | ✅ | `x one-of`: exactly one attribute of `x` is set. Generates `_rune_check_one_of` over all attributes of the argument's type, taken at generation time. Supported in type conditions and as a general expression in functions. |
 | **ReverseOperation** | ✅ | Unary list operation reversing element order. Filters nulls and propagates `None`. |
 | **SortOperation** | ✅ | Unary list operation sorting elements. Filters nulls and propagates `None`. |
 | **SumOperation** | ✅ | Aggregation with null-filtering. Propagates `None` if input is `None`. |
@@ -164,23 +164,23 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | **ToEnumOperation** | ✅ | Conversion/Parse to an enum. |
 | **ToIntOperation** | ✅ | Conversion to integer. |
 | **ToNumberOperation** | ✅ | Conversion to number (Decimal). Emits `Decimal(...)`. `Decimal` is already in the standard file header so no extra import is required. |
-| **ToStringOperation** | ✅ | Conversion to string (via `rune_str`). |
+| **ToStringOperation** | ✅ | Conversion to string (via `_rune_str`). |
 | **ToTimeOperation** | ✅ | Conversion/Parse to time. |
 | **ToZonedDateTimeOperation** | ✅ | Conversion/Parse to zoned date-time. |
-| **AbsentOperation** | ✅ | Unary "is absent" assertion (via `not rune_attr_exists`). |
-| **ConditionalExpression** | ✅ | If-then-else logic (via `if_cond_fn`). At the top level of a function body, branches are emitted as pre-hoisted closures (`_then_fnN`, `_else_fnN`). Inside a `map`/`extract`/`filter` lambda, inline `lambda:` expressions are used so the iteration variable is captured correctly. |
+| **AbsentOperation** | ✅ | Unary "is absent" assertion (via `not _rune_attr_exists`). |
+| **ConditionalExpression** | ✅ | If-then-else logic (via `_if_cond_fn`). At the top level of a function body, branches are emitted as pre-hoisted closures (`_then_fnN`, `_else_fnN`). Inside a `map`/`extract`/`filter` lambda, inline `lambda:` expressions are used so the iteration variable is captured correctly. |
 | **ConstructorExpression** | ✅ | Constructs an object or dict from key-value pairs. Scalar values assigned to multi-cardinality (`0..*` / `1..*`) attributes are automatically wrapped in a list. |
-| **ContainsExpression** | ✅ | Binary "contains" assertion (via `rune_contains`). |
+| **ContainsExpression** | ✅ | Binary "contains" assertion (via `_rune_contains`). |
 | **CountExpression** | ✅ | Counts list size (via `rune_count`). |
-| **DeepFeatureCall** | ✅ | Deep path `x ->> attr` across choice options, via `rune_resolve_deep_attr` on the generated receiver (`item` in a condition on the type itself). |
-| **DisjointOperation** | ✅ | Binary "no common elements" assertion (via `rune_disjoint`). |
+| **DeepFeatureCall** | ✅ | Deep path `x ->> attr` across choice options, via `_rune_resolve_deep_attr` on the generated receiver (`item` in a condition on the type itself). |
+| **DisjointOperation** | ✅ | Binary "no common elements" assertion (via `_rune_disjoint`). |
 | **EnumValueReference** | ✅ | Reference to an enumeration value. |
 | **ExistsExpression** | ✅ | Unary "exists" assertion (supports `single`/`multiple` modifiers). |
-| **FeatureCall** | ✅ | Attribute access (via `rune_resolve_attr`). |
+| **FeatureCall** | ✅ | Attribute access (via `_rune_resolve_attr`). |
 | **ImplicitVariable** | ✅ | Reference to the implicit variable `item`. |
 | **LiteralValues** | ✅ | Support for Boolean, Int, Number, String literals. |
-| **OnlyElement** | ✅ | Unary list operation (via `rune_get_only_element`). |
-| **OnlyExistsExpression** | ✅ | True when exactly the listed attributes are set on the parent object and every other attribute of its type, including inherited ones, is absent (Java `onlyExists`). The parent is the receiver of the first path, or the implicit variable for a bare attribute. Generated inline from `rune_attr_exists`; may move to a runtime helper (#346). |
+| **OnlyElement** | ✅ | Unary list operation (via `_rune_get_only_element`). |
+| **OnlyExistsExpression** | ✅ | True when exactly the listed attributes are set on the parent object and every other attribute of its type, including inherited ones, is absent (Java `onlyExists`). The parent is the receiver of the first path, or the implicit variable for a bare attribute. Generated inline from `_rune_attr_exists`; may move to a runtime helper (#346). |
 | **SymbolReference** | ✅ | References to Data types, Enums, Attributes, and shortcuts. |
-| **WithMetaOperation** | ✅ | Attaches metadata to a value. A basic type is wrapped in a new `*WithMeta` instance (e.g. `StrWithMeta(value, scheme=...)`), an enum goes through `EnumWithMetaMixin.deserialize` with the `@`-prefixed keys, and a data type has the metadata set in place with `set_meta`. |
+| **WithMetaOperation** | ✅ | Attaches metadata to a value. A basic type is wrapped in a new `*WithMeta` instance (e.g. `StrWithMeta(value, scheme=...)`), an enum goes through `_EnumWithMetaMixin._deserialize` with the `@`-prefixed keys, and a data type has the metadata set in place with `set_meta`. |
 | **ReduceOperation** | ✅ | List reduction. Supported for both explicit and implicit closure parameters (with fallback naming). |

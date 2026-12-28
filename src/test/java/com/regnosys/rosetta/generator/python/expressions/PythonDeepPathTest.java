@@ -35,7 +35,7 @@ public class PythonDeepPathTest {
 
     /**
      * A container type with two choice branches each having a common attribute generates
-     * {@code rune_resolve_deep_attr} for {@code item->>val}.
+     * {@code _rune_resolve_deep_attr} for {@code item->>val}.
      */
     @Test
     public void testSimpleDeepPathInCondition() {
@@ -53,7 +53,7 @@ public class PythonDeepPathTest {
                     condition DeepCheck:
                         item->>val = 5
                 """,
-                "rune_resolve_deep_attr(item, \"val\")");
+                "_rune_resolve_deep_attr(item, \"val\")");
     }
 
     /**
@@ -79,7 +79,7 @@ public class PythonDeepPathTest {
                     condition DeepAttrCheck:
                         item->>leaf->val = 10
                 """,
-                "rune_resolve_deep_attr(item, \"leaf\")");
+                "_rune_resolve_deep_attr(item, \"leaf\")");
     }
 
     /**
@@ -118,7 +118,7 @@ public class PythonDeepPathTest {
                     condition Test:
                         item->>deep1->attr = 3
                 """,
-                "rune_resolve_deep_attr(item, \"deep1\")");
+                "_rune_resolve_deep_attr(item, \"deep1\")");
     }
 
     /**
@@ -145,7 +145,7 @@ public class PythonDeepPathTest {
                     condition DeepCheck:
                         inner->>val = 7
                 """,
-                "rune_resolve_deep_attr(rune_resolve_attr(self, \"inner\"), \"val\")");
+                "_rune_resolve_deep_attr(_rune_resolve_attr(self, \"inner\"), \"val\")");
     }
 
     /**
@@ -174,6 +174,6 @@ public class PythonDeepPathTest {
                     set result:
                         inner->>val
                 """,
-                "rune_resolve_deep_attr(rune_resolve_attr(self, \"inner\"), \"val\")");
+                "_rune_resolve_deep_attr(_rune_resolve_attr(self, \"inner\"), \"val\")");
     }
 }

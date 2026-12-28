@@ -31,5 +31,5 @@ def test_all_not_equals():
     assert TestAllNotEquals(items=["A", "C", "D"], value="B")
     # one element matches — not all differ
     assert not TestAllNotEquals(items=["A", "B", "C"], value="B")
-    # multi-element list, all differ — this is the case the old rune_all_elements zip approach got wrong
+    # multi-element list, all differ — this is the case the old _rune_all_elements zip approach got wrong
     assert TestAllNotEquals(items=["A", "C"], value="B")

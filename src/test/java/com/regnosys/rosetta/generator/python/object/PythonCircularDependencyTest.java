@@ -70,9 +70,9 @@ public class PythonCircularDependencyTest {
 
         testUtils.assertBundleContainsExpectedString(model, "# Phase 2: Delayed Annotation Updates");
         testUtils.assertBundleContainsExpectedString(model,
-                "rosetta_dsl_test_model_circular_dependency_Bar1.__annotations__[\"bar2\"] = Annotated[Optional[rosetta_dsl_test_model_circular_dependency_Bar2], rosetta_dsl_test_model_circular_dependency_Bar2.serializer(), rosetta_dsl_test_model_circular_dependency_Bar2.validator()]");
+                "rosetta_dsl_test_model_circular_dependency_Bar1.__annotations__[\"bar2\"] = Annotated[Optional[rosetta_dsl_test_model_circular_dependency_Bar2], rosetta_dsl_test_model_circular_dependency_Bar2._serializer(), rosetta_dsl_test_model_circular_dependency_Bar2._validator()]");
         testUtils.assertBundleContainsExpectedString(model,
-                "rosetta_dsl_test_model_circular_dependency_Bar2.__annotations__[\"bar1\"] = Annotated[Optional[rosetta_dsl_test_model_circular_dependency_Bar1], rosetta_dsl_test_model_circular_dependency_Bar1.serializer(), rosetta_dsl_test_model_circular_dependency_Bar1.validator()]");
+                "rosetta_dsl_test_model_circular_dependency_Bar2.__annotations__[\"bar1\"] = Annotated[Optional[rosetta_dsl_test_model_circular_dependency_Bar1], rosetta_dsl_test_model_circular_dependency_Bar1._serializer(), rosetta_dsl_test_model_circular_dependency_Bar1._validator()]");
 
         testUtils.assertBundleContainsExpectedString(model,
                 "rosetta_dsl_test_model_circular_dependency_Bar1.model_fields[\"bar2\"].annotation = Optional[rosetta_dsl_test_model_circular_dependency_Bar2]");
@@ -107,9 +107,9 @@ public class PythonCircularDependencyTest {
 
         testUtils.assertBundleContainsExpectedString(model, "# Phase 2: Delayed Annotation Updates");
         testUtils.assertBundleContainsExpectedString(model,
-                "com_rosetta_test_model_CircularA.__annotations__[\"b\"] = Annotated[com_rosetta_test_model_CircularB, com_rosetta_test_model_CircularB.serializer(), com_rosetta_test_model_CircularB.validator()]");
+                "com_rosetta_test_model_CircularA.__annotations__[\"b\"] = Annotated[com_rosetta_test_model_CircularB, com_rosetta_test_model_CircularB._serializer(), com_rosetta_test_model_CircularB._validator()]");
         testUtils.assertBundleContainsExpectedString(model,
-                "com_rosetta_test_model_CircularB.__annotations__[\"a\"] = Annotated[com_rosetta_test_model_CircularA, com_rosetta_test_model_CircularA.serializer(), com_rosetta_test_model_CircularA.validator()]");
+                "com_rosetta_test_model_CircularB.__annotations__[\"a\"] = Annotated[com_rosetta_test_model_CircularA, com_rosetta_test_model_CircularA._serializer(), com_rosetta_test_model_CircularA._validator()]");
 
         testUtils.assertBundleContainsExpectedString(model,
                 "com_rosetta_test_model_CircularA.model_fields[\"b\"].annotation = com_rosetta_test_model_CircularB");
@@ -230,9 +230,9 @@ public class PythonCircularDependencyTest {
 
         // 2. Verify Delayed Annotation Updates in Phase 2
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rosetta_dsl_test_language_CircularDependency_A.__annotations__[\"b\"] = Annotated[rosetta_dsl_test_language_CircularDependency_B, rosetta_dsl_test_language_CircularDependency_B.serializer(), rosetta_dsl_test_language_CircularDependency_B.validator()]");
+                "rosetta_dsl_test_language_CircularDependency_A.__annotations__[\"b\"] = Annotated[rosetta_dsl_test_language_CircularDependency_B, rosetta_dsl_test_language_CircularDependency_B._serializer(), rosetta_dsl_test_language_CircularDependency_B._validator()]");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rosetta_dsl_test_language_CircularDependency_B.__annotations__[\"a\"] = Annotated[Optional[rosetta_dsl_test_language_CircularDependency_A], rosetta_dsl_test_language_CircularDependency_A.serializer(), rosetta_dsl_test_language_CircularDependency_A.validator()]");
+                "rosetta_dsl_test_language_CircularDependency_B.__annotations__[\"a\"] = Annotated[Optional[rosetta_dsl_test_language_CircularDependency_A], rosetta_dsl_test_language_CircularDependency_A._serializer(), rosetta_dsl_test_language_CircularDependency_A._validator()]");
 
         // 2b. Verify model_fields annotation updates (picked up by Pydantic at first use via defer_build)
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
@@ -375,10 +375,10 @@ public class PythonCircularDependencyTest {
         String bundle = python.get("src/com/_bundle.py").toString();
         testUtils.assertGeneratedContainsExpectedString(bundle,
                 "com_rosetta_test_model_Holder.model_fields[\"measure\"].metadata += "
-                        + "[Measure.serializer(), Measure.validator(('@key:scoped', ))]");
+                        + "[Measure._serializer(), Measure._validator(('@key:scoped', ))]");
         testUtils.assertGeneratedContainsExpectedString(bundle,
                 "com_rosetta_test_model_ChildHolder.model_fields[\"measure\"].metadata += "
-                        + "[Measure.serializer(), Measure.validator(('@key:scoped', ))]");
+                        + "[Measure._serializer(), Measure._validator(('@key:scoped', ))]");
         testUtils.assertAppearsAfter(bundle,
                 "com_rosetta_test_model_Holder.__annotations__[\"measure\"] = ",
                 "com_rosetta_test_model_Holder.model_fields[\"measure\"].metadata += ");

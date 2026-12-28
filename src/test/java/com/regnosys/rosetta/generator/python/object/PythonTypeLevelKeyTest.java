@@ -26,7 +26,7 @@ import jakarta.inject.Inject;
 public class PythonTypeLevelKeyTest {
 
     /** The serializer and validator of a field whose type, {@code Party}, has type-level keys. */
-    private static final String HOOKS = "Party.serializer(), Party.validator(('@key', '@key:external'))";
+    private static final String HOOKS = "Party._serializer(), Party._validator(('@key', '@key:external'))";
 
     /**
      * The Rune model the tests generate Python from.

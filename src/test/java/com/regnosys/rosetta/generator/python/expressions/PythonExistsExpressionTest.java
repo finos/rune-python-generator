@@ -41,7 +41,7 @@ public class PythonExistsExpressionTest {
                         bar -> field exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def ExistsBasic(bar: InstanceOf[Bar]) -> bool:
                     \"\"\"
@@ -57,10 +57,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field"))
+                    result = _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field"))
 
 
                     return result""");
@@ -83,7 +83,7 @@ public class PythonExistsExpressionTest {
                         bar -> field is absent
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def AbsentBasic(bar: InstanceOf[Bar]) -> bool:
                     \"\"\"
@@ -99,10 +99,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = (not rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field")))
+                    result = (not _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field")))
 
 
                     return result""");
@@ -125,7 +125,7 @@ public class PythonExistsExpressionTest {
                         bar -> field single exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def SingleExists(bar: list[InstanceOf[Bar] | None]) -> bool:
                     \"\"\"
@@ -141,10 +141,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field"), "single")
+                    result = _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field"), "single")
 
 
                     return result""");
@@ -167,7 +167,7 @@ public class PythonExistsExpressionTest {
                         bar -> fieldList multiple exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def MultipleExists(bar: InstanceOf[Bar]) -> bool:
                     \"\"\"
@@ -183,10 +183,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "fieldList"), "multiple")
+                    result = _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "fieldList"), "multiple")
 
 
                     return result""");
@@ -210,7 +210,7 @@ public class PythonExistsExpressionTest {
                         bar -> field exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def ExistsWithMetadata(bar: InstanceOf[Bar]) -> bool:
                     \"\"\"
@@ -226,10 +226,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field"))
+                    result = _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field"))
 
 
                     return result""");
@@ -253,7 +253,7 @@ public class PythonExistsExpressionTest {
                         bar -> field1 exists and bar -> field2 exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def ExistsWithLogical(bar: InstanceOf[Bar]) -> bool:
                     \"\"\"
@@ -269,10 +269,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = (rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field1")) and rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field2")))
+                    result = (_rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field1")) and _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "field2")))
 
 
                     return result""");
@@ -297,7 +297,7 @@ public class PythonExistsExpressionTest {
                         bar -> sub -> field single exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def DeepExists(bar: list[InstanceOf[Bar] | None]) -> bool:
                     \"\"\"
@@ -313,10 +313,10 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    bar = rune_cow(bar)
+                    bar = _rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bar"), "sub"), "field"), "single")
+                    result = _rune_attr_exists(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "bar"), "sub"), "field"), "single")
 
 
                     return result""");
@@ -339,7 +339,7 @@ public class PythonExistsExpressionTest {
                         arg1 exists or arg2 exists
                 """,
                 """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def ExistsArg(arg1: Decimal | None, arg2: Decimal | None) -> bool:
                     \"\"\"
@@ -357,11 +357,11 @@ public class PythonExistsExpressionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    arg1 = rune_cow(arg1)
-                    arg2 = rune_cow(arg2)
+                    arg1 = _rune_cow(arg1)
+                    arg2 = _rune_cow(arg2)
 
 
-                    result = (rune_attr_exists(rune_resolve_attr(self, "arg1")) or rune_attr_exists(rune_resolve_attr(self, "arg2")))
+                    result = (_rune_attr_exists(_rune_resolve_attr(self, "arg1")) or _rune_attr_exists(_rune_resolve_attr(self, "arg2")))
 
 
                     return result""");
@@ -384,7 +384,7 @@ public class PythonExistsExpressionTest {
                         if aValue -> field1 exists
                             then aValue -> field1 only exists
             """,
-            "return (lambda _p: _p is not None and {n for n in (\"field1\",) if rune_attr_exists(rune_resolve_attr(_p, n))} == {\"field1\"})(rune_resolve_attr(self, \"aValue\"))");
+            "return (lambda _p: _p is not None and {n for n in (\"field1\",) if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {\"field1\"})(_rune_resolve_attr(self, \"aValue\"))");
     }
 
     /**
@@ -404,7 +404,7 @@ public class PythonExistsExpressionTest {
                 set result:
                     ( bar -> before, bar -> after ) only exists
             """,
-            "result = (lambda _p: _p is not None and {n for n in (\"before\", \"after\") if rune_attr_exists(rune_resolve_attr(_p, n))} == {\"before\", \"after\"})(rune_resolve_attr(self, \"bar\"))");
+            "result = (lambda _p: _p is not None and {n for n in (\"before\", \"after\") if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {\"before\", \"after\"})(_rune_resolve_attr(self, \"bar\"))");
     }
 
     /**
@@ -424,7 +424,7 @@ public class PythonExistsExpressionTest {
                 set result:
                     bar -> before only exists
             """,
-            "result = (lambda _p: _p is not None and {n for n in (\"before\",) if rune_attr_exists(rune_resolve_attr(_p, n))} == {\"before\"})(rune_resolve_attr(self, \"bar\"))");
+            "result = (lambda _p: _p is not None and {n for n in (\"before\",) if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {\"before\"})(_rune_resolve_attr(self, \"bar\"))");
     }
 
     /**
@@ -444,7 +444,7 @@ public class PythonExistsExpressionTest {
                 set result:
                     ( bar -> a, bar -> b, bar -> c ) only exists
             """,
-            "result = (lambda _p: _p is not None and {n for n in (\"a\", \"b\", \"c\") if rune_attr_exists(rune_resolve_attr(_p, n))} == {\"a\", \"b\", \"c\"})(rune_resolve_attr(self, \"bar\"))");
+            "result = (lambda _p: _p is not None and {n for n in (\"a\", \"b\", \"c\") if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {\"a\", \"b\", \"c\"})(_rune_resolve_attr(self, \"bar\"))");
     }
 
     /**
@@ -465,6 +465,6 @@ public class PythonExistsExpressionTest {
                     if a exists
                     then a only exists
             """,
-            "return (lambda _p: _p is not None and {n for n in (\"inherited\", \"a\", \"b\") if rune_attr_exists(rune_resolve_attr(_p, n))} == {\"a\"})(self)");
+            "return (lambda _p: _p is not None and {n for n in (\"inherited\", \"a\", \"b\") if _rune_attr_exists(_rune_resolve_attr(_p, n))} == {\"a\"})(self)");
     }
 }

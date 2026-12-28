@@ -20,7 +20,7 @@ import jakarta.inject.Inject;
  *
  * Expected emission rules:
  *   - Basic type:   StrWithMeta(arg, scheme=val) / NumberWithMeta(arg, id=val) etc.
- *   - Enum type:    EnumType.deserialize({'@data': arg, '@scheme': val}, allowed_meta={'@scheme'})
+ *   - Enum type:    EnumType._deserialize({'@data': arg, '@scheme': val}, allowed_meta={'@scheme'})
  *   - Complex type: (lambda _wm: (_wm.set_meta(check_allowed=False, location=val), _wm)[-1])(arg)
  */
 @ExtendWith(InjectionExtension.class)
@@ -49,7 +49,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -69,7 +69,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { id: idVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), id=rune_resolve_attr(self, \"idVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), id=_rune_resolve_attr(self, \"idVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -89,7 +89,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "NumberWithMeta(rune_resolve_attr(self, \"val\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "NumberWithMeta(_rune_resolve_attr(self, \"val\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -111,7 +111,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { id: idVal, scheme: schemeVal }
                 """,
-                "StrWithMeta(rune_resolve_attr(self, \"val\"), id=rune_resolve_attr(self, \"idVal\"), scheme=rune_resolve_attr(self, \"schemeVal\"))");
+                "StrWithMeta(_rune_resolve_attr(self, \"val\"), id=_rune_resolve_attr(self, \"idVal\"), scheme=_rune_resolve_attr(self, \"schemeVal\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -135,7 +135,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { scheme: schemeVal }
                 """,
-                "com.rosetta.test.model.MyEnum.MyEnum.deserialize({'@data': rune_resolve_attr(self, \"val\"), '@scheme': rune_resolve_attr(self, \"schemeVal\")}, allowed_meta={'@scheme'})");
+                "com.rosetta.test.model.MyEnum.MyEnum._deserialize({'@data': _rune_resolve_attr(self, \"val\"), '@scheme': _rune_resolve_attr(self, \"schemeVal\")}, allowed_meta={'@scheme'})");
     }
 
     // -------------------------------------------------------------------------
@@ -158,7 +158,7 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { location: keyVal }
                 """,
-                "(lambda _wm: (_wm.set_meta(check_allowed=False, location=rune_resolve_attr(self, \"keyVal\")), _wm)[-1])(rune_resolve_attr(self, \"val\"))");
+                "(lambda _wm: (_wm.set_meta(check_allowed=False, location=_rune_resolve_attr(self, \"keyVal\")), _wm)[-1])(_rune_resolve_attr(self, \"val\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -181,6 +181,6 @@ public class RosettaWithMetaOperationTest {
                     set result:
                         val with-meta { address: addrVal }
                 """,
-                "(lambda _wm: (_wm.set_meta(check_allowed=False, address=rune_resolve_attr(self, \"addrVal\")), _wm)[-1])(rune_resolve_attr(self, \"val\"))");
+                "(lambda _wm: (_wm.set_meta(check_allowed=False, address=_rune_resolve_attr(self, \"addrVal\")), _wm)[-1])(_rune_resolve_attr(self, \"val\"))");
     }
 }

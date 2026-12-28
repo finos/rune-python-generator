@@ -1158,7 +1158,7 @@ public final class PythonCodeGenerator extends AbstractExternalGenerator {
             // For standalone native functions, register the native implementation
             if (context.getNativeFunctionNames().contains(name)) {
                 standAloneWriter.newLine();
-                standAloneWriter.appendLine("rune_attempt_register_native_functions(");
+                standAloneWriter.appendLine("_rune_attempt_register_native_functions(");
                 standAloneWriter.indent();
                 standAloneWriter.append("function_names=['" + context.stripNamespacePrefix(name) + "'], ");
                 standAloneWriter.appendLine("rune_namespace_prefix=" + context.getnamespacePrefixOrNone());
@@ -1190,7 +1190,7 @@ public final class PythonCodeGenerator extends AbstractExternalGenerator {
         stubWriter.appendLine("# pylint: disable=unused-import");
         if (hasFunction) {
             stubWriter.appendLine("import sys");
-            stubWriter.appendLine("from rune.runtime.func_proxy import create_module_attr_guardian");
+            stubWriter.appendLine("from rune.runtime.func_proxy import _create_module_attr_guardian");
             stubWriter.newLine();
         }
         stubWriter.appendLine("def __getattr__(name: str):");
@@ -1268,7 +1268,7 @@ public final class PythonCodeGenerator extends AbstractExternalGenerator {
             bundleWriter.newLine();
             bundleWriter.newLine();
             bundleWriter.appendLine(
-                "sys.modules[__name__].__class__ = create_module_attr_guardian(sys.modules[__name__].__class__)");
+                "sys.modules[__name__].__class__ = _create_module_attr_guardian(sys.modules[__name__].__class__)");
         }
 
         boolean hasBundledContent = !dataObjectsWriter.isEmpty()

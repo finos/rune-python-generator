@@ -46,7 +46,7 @@ public class PythonEmptyEvaluationTest {
                     set result:
                         if flag then True
                 """,
-                "if_cond_fn");
+                "_if_cond_fn");
     }
 
     /**
@@ -64,7 +64,7 @@ public class PythonEmptyEvaluationTest {
     }
 
     /**
-     * {@code is absent} generates a negated {@code rune_attr_exists} call.
+     * {@code is absent} generates a negated {@code _rune_attr_exists} call.
      */
     @Test
     public void testIsAbsentGeneratesNegatedAttrExists() {
@@ -74,12 +74,12 @@ public class PythonEmptyEvaluationTest {
                     condition AbsentCheck:
                         val is absent
                 """,
-                "(not rune_attr_exists(");
+                "(not _rune_attr_exists(");
     }
 
     /**
      * An OR expression where the left operand is an optional attribute generates
-     * correctly — the optional attribute resolves via {@code rune_resolve_attr}.
+     * correctly — the optional attribute resolves via {@code _rune_resolve_attr}.
      */
     @Test
     public void testAbsentOptionalInBooleanOrExpression() {
@@ -90,12 +90,12 @@ public class PythonEmptyEvaluationTest {
                     condition OrCheck:
                         someBoolean or alwaysFalse
                 """,
-                "rune_resolve_attr(self, \"someBoolean\")");
+                "_rune_resolve_attr(self, \"someBoolean\")");
     }
 
     /**
      * Accessing an optional attribute through a constructor expression generates a
-     * {@code rune_resolve_attr} call, not a direct field reference that would NPE.
+     * {@code _rune_resolve_attr} call, not a direct field reference that would NPE.
      */
     @Test
     public void testOptionalAttributeAccessViaConstructorExpression() {
@@ -110,7 +110,7 @@ public class PythonEmptyEvaluationTest {
     }
 
     /**
-     * {@code exists} on an optional field generates a {@code rune_attr_exists} call.
+     * {@code exists} on an optional field generates a {@code _rune_attr_exists} call.
      */
     @Test
     public void testExistsOnOptionalFieldGeneratesAttrExistsCall() {
@@ -120,6 +120,6 @@ public class PythonEmptyEvaluationTest {
                     condition ExistsCheck:
                         val exists
                 """,
-                "rune_attr_exists(rune_resolve_attr(self, \"val\"))");
+                "_rune_attr_exists(_rune_resolve_attr(self, \"val\"))");
     }
 }

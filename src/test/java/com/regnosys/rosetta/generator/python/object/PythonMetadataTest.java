@@ -101,9 +101,9 @@ public class PythonMetadataTest {
         String nodeRefPython = getPython().get("src/test/generated_syntax/metadata/NodeRef.py").toString();
         testUtils.assertGeneratedContainsExpectedString(nodeRefPython, "class NodeRef(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(nodeRefPython,
-            "typeA: Annotated[Optional[A], A.serializer(), A.validator(('@key', '@key:external'))] = Field(None, description='')");
+            "typeA: Annotated[Optional[A], A._serializer(), A._validator(('@key', '@key:external'))] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(nodeRefPython,
-            "aReference: Annotated[Optional[A | BaseReference], A.serializer(), A.validator(('@key', '@key:external', '@ref', '@ref:external'))] = Field(None, description='')");
+            "aReference: Annotated[Optional[A | _BaseReference], A._serializer(), A._validator(('@key', '@key:external', '@ref', '@ref:external'))] = Field(None, description='')");
     }
 
     /**
@@ -115,9 +115,9 @@ public class PythonMetadataTest {
         String attrRefPython = getPython().get("src/test/generated_syntax/metadata/AttributeRef.py").toString();
         testUtils.assertGeneratedContainsExpectedString(attrRefPython, "class AttributeRef(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(attrRefPython,
-            "dateField: Annotated[Optional[DateWithMeta], DateWithMeta.serializer(), DateWithMeta.validator(('@key', '@key:external'))]");
+            "dateField: Annotated[Optional[DateWithMeta], DateWithMeta._serializer(), DateWithMeta._validator(('@key', '@key:external'))]");
         testUtils.assertGeneratedContainsExpectedString(attrRefPython,
-            "dateReference: Annotated[Optional[DateWithMeta | BaseReference], DateWithMeta.serializer(), DateWithMeta.validator(('@ref', '@ref:external'))]");
+            "dateReference: Annotated[Optional[DateWithMeta | _BaseReference], DateWithMeta._serializer(), DateWithMeta._validator(('@ref', '@ref:external'))]");
     }
 
     /**
@@ -129,9 +129,9 @@ public class PythonMetadataTest {
         String rootPython = getPython().get("src/test/generated_syntax/metadata/Root.py").toString();
         testUtils.assertGeneratedContainsExpectedString(rootPython, "class Root(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(rootPython,
-            "nodeRef: Annotated[Optional[NodeRef], NodeRef.serializer(), NodeRef.validator()] = Field(None, description='')");
+            "nodeRef: Annotated[Optional[NodeRef], NodeRef._serializer(), NodeRef._validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(rootPython,
-            "attributeRef: Annotated[Optional[AttributeRef], AttributeRef.serializer(), AttributeRef.validator()] = Field(None, description='')");
+            "attributeRef: Annotated[Optional[AttributeRef], AttributeRef._serializer(), AttributeRef._validator()] = Field(None, description='')");
     }
 
     /**
@@ -166,7 +166,7 @@ public class PythonMetadataTest {
         testUtils.assertGeneratedContainsExpectedString(functionPython,
             "def TestMetaPath(inpRoot: InstanceOf[Root]) -> NodeRef:");
         testUtils.assertGeneratedContainsExpectedString(functionPython,
-            "out = rune_resolve_attr(rune_resolve_attr(self, \"inpRoot\"), \"nodeRef\")");
+            "out = _rune_resolve_attr(_rune_resolve_attr(self, \"inpRoot\"), \"nodeRef\")");
     }
 
     // -----------------------------------------------------------------------
@@ -200,7 +200,7 @@ public class PythonMetadataTest {
 
         // Annotation is inline in the class body (no Phase 2 __annotations__ update)
         testUtils.assertGeneratedContainsExpectedString(refEntityPython,
-            "ke: Annotated[KeyEntity | BaseReference, KeyEntity.serializer(), KeyEntity.validator(('@key', '@key:external', '@ref', '@ref:external'))] = Field(..., description='')");
+            "ke: Annotated[KeyEntity | _BaseReference, KeyEntity._serializer(), KeyEntity._validator(('@key', '@key:external', '@ref', '@ref:external'))] = Field(..., description='')");
     }
 
     // -----------------------------------------------------------------------
@@ -246,12 +246,12 @@ public class PythonMetadataTest {
             "'fieldA': {'@ref', '@ref:external', '@key', '@key:external'}");
         // StrWithMeta is a basic type — annotation is always inline
         testUtils.assertGeneratedContainsExpectedString(keyRefPython,
-            "fieldA: Annotated[StrWithMeta | BaseReference, StrWithMeta.serializer(), StrWithMeta.validator(('@ref', '@ref:external', '@key', '@key:external'))] = Field(..., description='')");
+            "fieldA: Annotated[StrWithMeta | _BaseReference, StrWithMeta._serializer(), StrWithMeta._validator(('@ref', '@ref:external', '@key', '@key:external'))] = Field(..., description='')");
 
         // ScopedKeyRef checks
         testUtils.assertGeneratedContainsExpectedString(scopedKeyRefPython,
             "'fieldA': {'@key:scoped', '@ref:scoped'}");
         testUtils.assertGeneratedContainsExpectedString(scopedKeyRefPython,
-            "fieldA: Annotated[StrWithMeta | BaseReference, StrWithMeta.serializer(), StrWithMeta.validator(('@key:scoped', '@ref:scoped'))] = Field(..., description='')");
+            "fieldA: Annotated[StrWithMeta | _BaseReference, StrWithMeta._serializer(), StrWithMeta._validator(('@key:scoped', '@ref:scoped'))] = Field(..., description='')");
     }
 }

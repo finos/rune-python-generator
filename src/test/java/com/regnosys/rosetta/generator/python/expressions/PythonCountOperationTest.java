@@ -32,7 +32,7 @@ public class PythonCountOperationTest {
      * The generated lambda that {@code count} applies: it counts the non-null items of a list, or 1 for a single value.
      */
     private static final String COUNT_LAMBDA_PREFIX =
-            "(lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))";
+            "(lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))";
 
     /** Injected test utilities. */
     @Inject
@@ -50,7 +50,7 @@ public class PythonCountOperationTest {
                     set result:
                         items count
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"items\"))");
+                COUNT_LAMBDA_PREFIX + "(_rune_resolve_attr(self, \"items\"))");
     }
 
     /**
@@ -69,7 +69,7 @@ public class PythonCountOperationTest {
 
     /**
      * {@code items count = 3} in a condition generates an equality comparison
-     * wrapped in {@code rune_all_elements}.
+     * wrapped in {@code _rune_all_elements}.
      */
     @Test
     public void testCountEqualityInConditionWrapsAllElements() {
@@ -79,7 +79,7 @@ public class PythonCountOperationTest {
                     condition ThreeValues:
                         values count = 3
                 """,
-                "_result = rune_all_elements(" + COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"values\")), \"=\", 3)");
+                "_result = _rune_all_elements(" + COUNT_LAMBDA_PREFIX + "(_rune_resolve_attr(self, \"values\")), \"=\", 3)");
     }
 
     /**
@@ -93,7 +93,7 @@ public class PythonCountOperationTest {
                     condition HasTags:
                         tags count > 0
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"tags\"))");
+                COUNT_LAMBDA_PREFIX + "(_rune_resolve_attr(self, \"tags\"))");
     }
 
     /**
@@ -111,7 +111,7 @@ public class PythonCountOperationTest {
                     condition FieldCount:
                         a -> field1 count = 2
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(rune_resolve_attr(self, \"a\"), \"field1\"))");
+                COUNT_LAMBDA_PREFIX + "(_rune_resolve_attr(_rune_resolve_attr(self, \"a\"), \"field1\"))");
     }
 
     /**
@@ -126,6 +126,6 @@ public class PythonCountOperationTest {
                     condition DifferentLengths:
                         field1 count <> field2 count
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"field1\"))");
+                COUNT_LAMBDA_PREFIX + "(_rune_resolve_attr(self, \"field1\"))");
     }
 }

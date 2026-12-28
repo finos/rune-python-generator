@@ -43,24 +43,24 @@ public class PythonLibraryFunctionTest {
     @Test
     public void testMaxGivesTheOtherArgumentWhenOneIsAbsent() {
         testUtils.assertGeneratedContainsExpectedString(generate("Max(x, y)", "int"),
-                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else max(x, y)), "
-                        + "rune_resolve_attr(self, \"x\"), rune_resolve_attr(self, \"y\"))");
+                "result = _rune_call_unchecked((lambda x, y: y if x is None else x if y is None else max(x, y)), "
+                        + "_rune_resolve_attr(self, \"x\"), _rune_resolve_attr(self, \"y\"))");
     }
 
     @Test
     public void testMinGivesTheOtherArgumentWhenOneIsAbsent() {
         testUtils.assertGeneratedContainsExpectedString(generate("Min(x, y)", "int"),
-                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else min(x, y)), "
-                        + "rune_resolve_attr(self, \"x\"), rune_resolve_attr(self, \"y\"))");
+                "result = _rune_call_unchecked((lambda x, y: y if x is None else x if y is None else min(x, y)), "
+                        + "_rune_resolve_attr(self, \"x\"), _rune_resolve_attr(self, \"y\"))");
     }
 
     @Test
     public void testIsLeapYearIsGeneratedInline() {
         String generated = generate("IsLeapYear(x)", "boolean");
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "result = rune_call_unchecked((lambda year: None if year is None else "
+                "result = _rune_call_unchecked((lambda year: None if year is None else "
                         + "(lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0))(int(year))), "
-                        + "rune_resolve_attr(self, \"x\"))");
+                        + "_rune_resolve_attr(self, \"x\"))");
         testUtils.assertGeneratedDoesNotContain(generated, "com_rosetta_model_IsLeapYear");
     }
 
@@ -85,6 +85,6 @@ public class PythonLibraryFunctionTest {
                 """).get("src/com/rosetta/test/model/functions/Call.py").toString();
         testUtils.assertImportAppearsExactlyOnce(generated, "from com.rosetta.test.model.functions.Max import Max");
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "result = rune_call_unchecked(Max, rune_resolve_attr(self, \"x\"), rune_resolve_attr(self, \"y\"))");
+                "result = _rune_call_unchecked(Max, _rune_resolve_attr(self, \"x\"), _rune_resolve_attr(self, \"y\"))");
     }
 }

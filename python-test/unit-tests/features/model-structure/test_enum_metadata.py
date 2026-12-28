@@ -6,15 +6,15 @@
 """ENUM metadata unit tests"""
 
 from decimal import Decimal
-from rune.runtime.metadata import EnumWithMetaMixin, BaseMetaDataMixin
+from rune.runtime.metadata import _EnumWithMetaMixin, _BaseMetaDataMixin
 
 from rosetta_dsl.test.model.enum_metadata.CurrencyEnum import CurrencyEnum
 from rosetta_dsl.test.model.enum_metadata.CashTransfer import CashTransfer
 
 
 def test_enum_has_meta_mixin():
-    """Generated enums inherit from EnumWithMetaMixin"""
-    assert issubclass(CurrencyEnum, EnumWithMetaMixin)
+    """Generated enums inherit from _EnumWithMetaMixin"""
+    assert issubclass(CurrencyEnum, _EnumWithMetaMixin)
 
 
 def test_enum_field_with_metadata_wraps_on_assignment():
@@ -27,8 +27,8 @@ def test_enum_field_with_metadata_wraps_on_assignment():
     transfer = CashTransfer(amount=Decimal("100.00"), currency=CurrencyEnum.USD)
     wrapped_currency = transfer.currency
 
-    # Wrapped value supports metadata (is a BaseMetaDataMixin instance)
-    assert isinstance(wrapped_currency, BaseMetaDataMixin), (
+    # Wrapped value supports metadata (is a _BaseMetaDataMixin instance)
+    assert isinstance(wrapped_currency, _BaseMetaDataMixin), (
         "Enum stored in [metadata id] field should be wrapped in a metadata-capable object"
     )
 

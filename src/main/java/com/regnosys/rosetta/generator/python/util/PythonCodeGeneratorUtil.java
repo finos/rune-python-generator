@@ -77,8 +77,8 @@ public final class PythonCodeGeneratorUtil {
         return """
                 # pylint: disable=line-too-long, invalid-name, missing-function-docstring
                 # pylint: disable=bad-indentation, trailing-whitespace, superfluous-parens
-                # pylint: disable=wrong-import-position, unused-import, unused-wildcard-import
-                # pylint: disable=wildcard-import, wrong-import-order, missing-class-docstring
+                # pylint: disable=wrong-import-position, unused-import
+                # pylint: disable=wrong-import-order, missing-class-docstring
                 # pylint: disable=missing-module-docstring
                 from __future__ import annotations
                 import builtins as _builtins
@@ -96,13 +96,48 @@ public final class PythonCodeGeneratorUtil {
                 from pydantic import ConfigDict, Field, validate_call, InstanceOf
 
                 from rune.runtime.base_data_class import BaseDataClass
-                from rune.runtime.cow import rune_cow, rune_unwrap
-                from rune.runtime.conditions import *
-                from rune.runtime.func_proxy import *
-                from rune.runtime.metadata import *
-                from rune.runtime.native_registry import rune_attempt_register_native_functions, rune_execute_native
+                from rune.runtime.cow import _rune_cow, _rune_unwrap
+                from rune.runtime.conditions import (
+                    _rune_condition,
+                    _rune_execute_local_conditions,
+                    _rune_local_condition,
+                )
+                from rune.runtime.func_proxy import (
+                    _create_module_attr_guardian,
+                    _replaceable,
+                    _rune_call_unchecked,
+                )
+                from rune.runtime.metadata import (
+                    DateTimeWithMeta,
+                    DateWithMeta,
+                    IntWithMeta,
+                    NumberWithMeta,
+                    Reference,
+                    StrWithMeta,
+                    TimeWithMeta,
+                    _BaseReference,
+                )
+                from rune.runtime.native_registry import _rune_attempt_register_native_functions, _rune_execute_native
                 from rune.runtime.object_builder import ObjectBuilder
-                from rune.runtime.utils import *
+                from rune.runtime.utils import (
+                    _if_cond_fn,
+                    _rune_add_to_list,
+                    _rune_all_elements,
+                    _rune_any_elements,
+                    _rune_attr_exists,
+                    _rune_check_one_of,
+                    _rune_contains,
+                    _rune_disjoint,
+                    _rune_filter,
+                    _rune_flatten_list,
+                    _rune_get_only_element,
+                    _rune_resolve_attr,
+                    _rune_resolve_attr_values,
+                    _rune_resolve_deep_attr,
+                    _rune_str,
+                    _rune_zoned_date_time,
+                    rune_sorted,
+                )
 
                 """;
     }

@@ -144,7 +144,7 @@ public class PythonBuiltinNameClashTest {
     public void testAttributeWithMetadataIsUnchanged() {
         // The type is StrWithMeta, so the attribute's name doesn't clash with it
         testUtils.assertGeneratedContainsExpectedString(generated("rosetta/test/model/WithMeta.py"),
-                "    str: Annotated[Optional[StrWithMeta], StrWithMeta.serializer(), "
-                        + "StrWithMeta.validator(('@scheme', ))] = Field(None, description='')");
+                "    str: Annotated[Optional[StrWithMeta], StrWithMeta._serializer(), "
+                        + "StrWithMeta._validator(('@scheme', ))] = Field(None, description='')");
     }
 }

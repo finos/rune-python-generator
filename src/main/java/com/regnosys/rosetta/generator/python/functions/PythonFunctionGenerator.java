@@ -306,7 +306,7 @@ public final class PythonFunctionGenerator {
         writer.appendLine("");
         writer.appendLine("");
 
-        writer.appendLine("@replaceable");
+        writer.appendLine("@_replaceable");
         writer.appendLine("@validate_call");
         writer.appendLine("def " + pythonName + generateInputs(function, context, isStandalone) + ":");
         writer.indent();
@@ -321,7 +321,7 @@ public final class PythonFunctionGenerator {
         Iterable<Attribute> inputs = rosettaFunctionExtensions.getInputs(function);
         if (inputs.iterator().hasNext()) {
             for (Attribute input : inputs) {
-                writer.appendLine(input.getName() + " = rune_cow(" + input.getName() + ")");
+                writer.appendLine(input.getName() + " = _rune_cow(" + input.getName() + ")");
             }
             writer.appendLine("");
         }
@@ -417,7 +417,7 @@ public final class PythonFunctionGenerator {
                 .map((Attribute input) -> input.getName())
                 .collect(Collectors.joining(", "));
 
-        return String.format("%s = rune_execute_native('%s'%s)",
+        return String.format("%s = _rune_execute_native('%s'%s)",
                 outputName,
                 qualifiedName,
                 arguments.isEmpty() ? "" : ", " + arguments);
@@ -493,7 +493,7 @@ public final class PythonFunctionGenerator {
         if (output != null) {
             PythonCodeWriter writer = new PythonCodeWriter();
             if (function.getOperations().isEmpty() && function.getShortcuts().isEmpty() && !isCodeImplementation) {
-                writer.appendLine(output.getName() + " = rune_resolve_attr(self, \"" + output.getName() + "\")");
+                writer.appendLine(output.getName() + " = _rune_resolve_attr(self, \"" + output.getName() + "\")");
             }
             String postConds = generatePostConditions(function, expressionGenerator);
             if (!postConds.isEmpty()) {
@@ -630,7 +630,7 @@ public final class PythonFunctionGenerator {
             conditionsWriter.appendBlock(
                     expressionGenerator.generateFunctionConditions(function.getConditions(), "_pre_registry"));
             conditionsWriter.appendLine("# Execute all registered conditions");
-            conditionsWriter.appendLine("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
+            conditionsWriter.appendLine("_rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
             conditionsWriter.appendLine("");
         } else {
             conditionsWriter.appendLine("");
@@ -649,7 +649,7 @@ public final class PythonFunctionGenerator {
             writer.appendBlock(
                     expressionGenerator.generateFunctionConditions(function.getPostConditions(), "_post_registry"));
             writer.appendLine("# Execute all registered post-conditions");
-            writer.appendLine("rune_execute_local_conditions(_post_registry, 'Post-condition')");
+            writer.appendLine("_rune_execute_local_conditions(_post_registry, 'Post-condition')");
             return writer.toString();
         }
         return "";
@@ -726,7 +726,7 @@ public final class PythonFunctionGenerator {
                             RosettaType type = attribute.getTypeCall().getType();
                             boolean isEnum = type instanceof RosettaEnumeration;
                             if (attribute.getCard().isIsMany() || isEnum) {
-                                writer.appendLine(rootName + " = rune_cow([])");
+                                writer.appendLine(rootName + " = _rune_cow([])");
                                 scope.markInitialized(rootName);
                             } else if (operation.getPath() != null) {
                                 String bundleName = (type instanceof RosettaNamed named)
@@ -738,7 +738,7 @@ public final class PythonFunctionGenerator {
                         } else {
                             // Handle ShortcutDeclaration or other AssignPathRoots
                             if (operation.isAdd()) {
-                                writer.appendLine(rootName + " = rune_cow([])");
+                                writer.appendLine(rootName + " = _rune_cow([])");
                                 scope.markInitialized(rootName);
                             }
                         }
@@ -794,7 +794,7 @@ public final class PythonFunctionGenerator {
                     && !cardinalityProvider.isMulti(operation.getExpression())) {
                 // A multi-valued output must be a list even when set from a single value. The value
                 // is still checked at runtime, because some single-valued expressions give a list.
-                expression = "(lambda v: [] if v is None else (v if isinstance(rune_unwrap(v), list) else [v]))("
+                expression = "(lambda v: [] if v is None else (v if isinstance(_rune_unwrap(v), list) else [v]))("
                         + expression + ")";
             }
             writer.appendLine(rootName + " = " + expression);
@@ -898,10 +898,10 @@ public final class PythonFunctionGenerator {
                 // the list may be absent; add creates it, as Java's builders do.
                 writer.appendLine("if " + target + " is None:");
                 writer.indent();
-                writer.appendLine(target + " = rune_cow([])");
+                writer.appendLine(target + " = _rune_cow([])");
                 writer.unindent();
             }
-            writer.appendLine("rune_add_to_list(" + target + ", " + expression + ")");
+            writer.appendLine("_rune_add_to_list(" + target + ", " + expression + ")");
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (operation.getPath() != null) {
@@ -969,7 +969,7 @@ public final class PythonFunctionGenerator {
 
                 if (needsPreamble) {
                     if (attribute.getCard().isIsMany()) {
-                        writer.appendLine(currentPath + " = rune_cow([])");
+                        writer.appendLine(currentPath + " = _rune_cow([])");
                         scope.markInitialized(currentPath);
                     } else if (current.getNext() != null) {
                         RosettaType attrType = attribute.getTypeCall().getType();

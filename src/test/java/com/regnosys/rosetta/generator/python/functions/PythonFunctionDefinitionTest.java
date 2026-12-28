@@ -54,7 +54,7 @@ public class PythonFunctionDefinitionTest {
                     number1 + number2
             """);
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def AddTwoNumbers(number1: Decimal, number2: Decimal) -> Decimal:
                 \"\"\"
@@ -75,11 +75,11 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                number1 = rune_cow(number1)
-                number2 = rune_cow(number2)
+                number1 = _rune_cow(number1)
+                number2 = _rune_cow(number2)
 
 
-                result = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, \"number1\"), rune_resolve_attr(self, \"number2\"))
+                result = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(_rune_resolve_attr(self, \"number1\"), _rune_resolve_attr(self, \"number2\"))
 
 
                 return result
@@ -112,7 +112,7 @@ public class PythonFunctionDefinitionTest {
             """);
 
         String expectedBundleBaseFunction = """
-            @replaceable
+            @_replaceable
             @validate_call
             def BaseFunction(value: Decimal) -> Decimal:
                 \"\"\"
@@ -128,16 +128,16 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                value = rune_cow(value)
+                value = _rune_cow(value)
 
 
-                result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "value"), 2)
+                result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_rune_resolve_attr(self, "value"), 2)
 
 
                 return result
             """;
         String expectedBundleMainFunction = """
-            @replaceable
+            @_replaceable
             @validate_call
             def MainFunction(value: Decimal) -> Decimal:
                 \"\"\"
@@ -153,10 +153,10 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                value = rune_cow(value)
+                value = _rune_cow(value)
 
 
-                result = rune_call_unchecked(BaseFunction, rune_resolve_attr(self, "value"))
+                result = _rune_call_unchecked(BaseFunction, _rune_resolve_attr(self, "value"))
 
 
                 return result
@@ -191,7 +191,7 @@ public class PythonFunctionDefinitionTest {
                     if arg->a < 0 then -1 * arg->a else arg->a
             """);
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def TestAbsType(arg: InstanceOf[AInput]) -> Decimal:
                 \"\"\"
@@ -208,16 +208,16 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                arg = rune_cow(arg)
+                arg = _rune_cow(arg)
 
 
                 def _then_fn0():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, _rune_resolve_attr(_rune_resolve_attr(self, \"arg\"), \"a\"))
 
                 def _else_fn0():
-                    return rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\")
+                    return _rune_resolve_attr(_rune_resolve_attr(self, \"arg\"), \"a\")
 
-                result = if_cond_fn(rune_all_elements(rune_resolve_attr(rune_resolve_attr(self, \"arg\"), \"a\"), \"<\", 0), _then_fn0, _else_fn0)
+                result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(_rune_resolve_attr(self, \"arg\"), \"a\"), \"<\", 0), _then_fn0, _else_fn0)
 
 
                 return result
@@ -247,7 +247,7 @@ public class PythonFunctionDefinitionTest {
             """);
 
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def TestAbsOutputType(arg: Decimal) -> AOutput:
                 \"\"\"
@@ -264,16 +264,16 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                arg = rune_cow(arg)
+                arg = _rune_cow(arg)
 
 
                 def _then_fn0():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "arg"), -1)
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_rune_resolve_attr(self, "arg"), -1)
 
                 def _else_fn0():
-                    return rune_resolve_attr(self, "arg")
+                    return _rune_resolve_attr(self, "arg")
 
-                result = AOutput(a=if_cond_fn(rune_all_elements(rune_resolve_attr(self, "arg"), "<", 0), _then_fn0, _else_fn0))
+                result = AOutput(a=_if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "arg"), "<", 0), _then_fn0, _else_fn0))
 
 
                 return result
@@ -340,7 +340,7 @@ public class PythonFunctionDefinitionTest {
                         [n1, n2] min
             """);
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def ArithmeticOperation(n1: Decimal, op: com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum, n2: Decimal) -> Decimal:
                 \"\"\"
@@ -360,48 +360,48 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                n1 = rune_cow(n1)
-                op = rune_cow(op)
-                n2 = rune_cow(n2)
+                n1 = _rune_cow(n1)
+                op = _rune_cow(op)
+                n2 = _rune_cow(n2)
 
 
                 def _then_fn5():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"),) if _rune_item is not None])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"),) if _rune_item is not None])
 
                 def _else_fn5():
                     return None
 
                 def _then_fn4():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"),) if _rune_item is not None])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"),) if _rune_item is not None])
 
                 def _else_fn4():
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MIN), _then_fn5, _else_fn5)
+                    return _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MIN), _then_fn5, _else_fn5)
 
                 def _then_fn3():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left / _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left / _right)(_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"))
 
                 def _else_fn3():
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MAX), _then_fn4, _else_fn4)
+                    return _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MAX), _then_fn4, _else_fn4)
 
                 def _then_fn2():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"))
 
                 def _else_fn2():
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.DIVIDE), _then_fn3, _else_fn3)
+                    return _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.DIVIDE), _then_fn3, _else_fn3)
 
                 def _then_fn1():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left - _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left - _right)(_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"))
 
                 def _else_fn1():
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MULTIPLY), _then_fn2, _else_fn2)
+                    return _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MULTIPLY), _then_fn2, _else_fn2)
 
                 def _then_fn0():
-                    return (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2"))
+                    return (lambda _left, _right: None if _left is None or _right is None else _left + _right)(_rune_resolve_attr(self, "n1"), _rune_resolve_attr(self, "n2"))
 
                 def _else_fn0():
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.SUBTRACT), _then_fn1, _else_fn1)
+                    return _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.SUBTRACT), _then_fn1, _else_fn1)
 
-                result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.ADD), _then_fn0, _else_fn0)
+                result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.ADD), _then_fn0, _else_fn0)
 
 
                 return result
@@ -433,7 +433,7 @@ public class PythonFunctionDefinitionTest {
             """);
 
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def TestObjectCreationFromFields(baseObject: InstanceOf[BaseObject]) -> BaseObject:
                 \"\"\"
@@ -449,10 +449,10 @@ public class PythonFunctionDefinitionTest {
                 \"\"\"
                 self = inspect.currentframe()
 
-                baseObject = rune_cow(baseObject)
+                baseObject = _rune_cow(baseObject)
 
 
-                result = BaseObject(value1=rune_resolve_attr(rune_resolve_attr(self, \"baseObject\"), \"value1\"), value2=rune_resolve_attr(rune_resolve_attr(self, \"baseObject\"), \"value2\"))
+                result = BaseObject(value1=_rune_resolve_attr(_rune_resolve_attr(self, \"baseObject\"), \"value1\"), value2=_rune_resolve_attr(_rune_resolve_attr(self, \"baseObject\"), \"value2\"))
 
 
                 return result
@@ -495,7 +495,7 @@ public class PythonFunctionDefinitionTest {
             """);
 
         String expectedBundle = """
-            @replaceable
+            @_replaceable
             @validate_call
             def ResolveInterestRateObservationIdentifiers(payout: InstanceOf[InterestRatePayout], date: datetime.date) -> ObservationIdentifier:
             """;
@@ -504,8 +504,8 @@ public class PythonFunctionDefinitionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedBundle);
         // Check ObjectBuilder usage
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "identifiers = ObjectBuilder(ObservationIdentifier)");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "identifiers.rateOption = rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, \"payout\"), \"rateSpecification\"), \"floatingRate\"), \"rateOption\")");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "identifiers.observationDate = rune_resolve_attr(self, \"date\")");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "identifiers.rateOption = _rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, \"payout\"), \"rateSpecification\"), \"floatingRate\"), \"rateOption\")");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "identifiers.observationDate = _rune_resolve_attr(self, \"date\")");
     }
 
     /**
@@ -533,11 +533,11 @@ public class PythonFunctionDefinitionTest {
         String expectedBundle = """
                 self = inspect.currentframe()
 
-                p = rune_cow(p)
+                p = _rune_cow(p)
 
 
                 h = ObjectBuilder(House)
-                h.owner = Reference(rune_resolve_attr(self, "p"))
+                h.owner = Reference(_rune_resolve_attr(self, "p"))
 
 
                 return h
@@ -659,7 +659,7 @@ public class PythonFunctionDefinitionTest {
             """);
         String expectedBundle = """
                 h = ObjectBuilder(House)
-                h.owners = [Reference(x) for x in (rune_resolve_attr(self, "ps") or []) if x is not None]
+                h.owners = [Reference(x) for x in (_rune_resolve_attr(self, "ps") or []) if x is not None]
 
 
                 return h
@@ -689,7 +689,7 @@ public class PythonFunctionDefinitionTest {
                 """);
 
         String expectedBundle = """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def Abs(arg: Decimal) -> Decimal:
                     \"\"\"
@@ -706,16 +706,16 @@ public class PythonFunctionDefinitionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    arg = rune_cow(arg)
+                    arg = _rune_cow(arg)
 
 
                     def _then_fn0():
-                        return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, rune_resolve_attr(self, "arg"))
+                        return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(-1, _rune_resolve_attr(self, "arg"))
 
                     def _else_fn0():
-                        return rune_resolve_attr(self, "arg")
+                        return _rune_resolve_attr(self, "arg")
 
-                    result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "arg"), "<", 0), _then_fn0, _else_fn0)
+                    result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "arg"), "<", 0), _then_fn0, _else_fn0)
 
 
                     return result
@@ -751,7 +751,7 @@ public class PythonFunctionDefinitionTest {
                 """);
 
         String expectedBundle = """
-                @replaceable
+                @_replaceable
                 @validate_call
                 def TestAlias(inp1: Decimal, inp2: Decimal) -> Decimal:
                     \"\"\"
@@ -769,18 +769,18 @@ public class PythonFunctionDefinitionTest {
                     \"\"\"
                     self = inspect.currentframe()
 
-                    inp1 = rune_cow(inp1)
-                    inp2 = rune_cow(inp2)
+                    inp1 = _rune_cow(inp1)
+                    inp2 = _rune_cow(inp2)
 
 
                     def _then_fn0():
-                        return rune_resolve_attr(self, "inp1")
+                        return _rune_resolve_attr(self, "inp1")
 
                     def _else_fn0():
-                        return rune_resolve_attr(self, "inp2")
+                        return _rune_resolve_attr(self, "inp2")
 
-                    Alias = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "inp1"), "<", 0), _then_fn0, _else_fn0)
-                    result = rune_resolve_attr(self, "Alias")
+                    Alias = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "inp1"), "<", 0), _then_fn0, _else_fn0)
+                    result = _rune_resolve_attr(self, "Alias")
 
 
                     return result
@@ -824,7 +824,7 @@ public class PythonFunctionDefinitionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestAliasWithTypeOutput.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "c = ObjectBuilder(C)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "c.valueC = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, \"Alias1\"), rune_resolve_attr(self, \"Alias2\"))");
+                "c.valueC = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_rune_resolve_attr(self, \"Alias1\"), _rune_resolve_attr(self, \"Alias2\"))");
     }
 
     /**
@@ -853,8 +853,8 @@ public class PythonFunctionDefinitionTest {
 
         assertTrue(filterFile.contains("from com.rosetta.test.model.functions.IsNonNegative import IsNonNegative"),
                 "FilterNonNegative.py must import IsNonNegative used inside the filter expression");
-        assertTrue(filterFile.contains("rune_filter"),
-                "FilterNonNegative.py must contain the rune_filter call");
+        assertTrue(filterFile.contains("_rune_filter"),
+                "FilterNonNegative.py must contain the _rune_filter call");
     }
 
     /**

@@ -95,17 +95,17 @@ Types that participate in circular dependencies cannot be fully defined in a sin
 
 ### Objective
 
-Enable `Annotated[Type, serializer(), validator()]` type hints for all attributes, including those involved in reference cycles, without causing `NameError` or `AttributeError` during module import.
+Enable `Annotated[Type, _serializer(), _validator()]` type hints for all attributes, including those involved in reference cycles, without causing `NameError` or `AttributeError` during module import.
 
 ### Background
 
 In the generated code, attributes are declared using:
 
 ```python
-Annotated[Type, Type.serializer(), Type.validator()]
+Annotated[Type, Type._serializer(), Type._validator()]
 ```
 
-If `Type` is part of a cycle, it may not yet be defined when another class in the cycle refers to it. Calling `.serializer()` or `.validator()` on an undefined name raises `NameError`.
+If `Type` is part of a cycle, it may not yet be defined when another class in the cycle refers to it. Calling `._serializer()` or `._validator()` on an undefined name raises `NameError`.
 
 ### Three-Phase Strategy
 
@@ -122,11 +122,11 @@ Using `None` (rather than a forward-reference string) avoids a Pydantic `Arbitra
 
 **Phase 2 — Delayed annotation injection**
 
-After all classes in the bundle are defined, the generator emits explicit updates to each class's `__annotations__` dictionary with the full `Annotated[...]` metadata. At this point all class names are in scope, so `.serializer()` and `.validator()` resolve correctly.
+After all classes in the bundle are defined, the generator emits explicit updates to each class's `__annotations__` dictionary with the full `Annotated[...]` metadata. At this point all class names are in scope, so `._serializer()` and `._validator()` resolve correctly.
 
 ```python
 cdm_product_collateral_CollateralCriteria.__annotations__["CollateralIssuerType"] = \
-    Annotated[Optional[CollateralIssuerType], CollateralIssuerType.serializer(), ...]
+    Annotated[Optional[CollateralIssuerType], CollateralIssuerType._serializer(), ...]
 ```
 
 **Phase 3 — Model rebuilding**
@@ -168,13 +168,13 @@ class rosetta_dsl_test_CircularA(BaseDataClass):
 # Phase 2: delayed annotation updates
 rosetta_dsl_test_CircularB.__annotations__["a"] = Optional[Annotated[
     rosetta_dsl_test_CircularA,
-    rosetta_dsl_test_CircularA.serializer(),
-    rosetta_dsl_test_CircularA.validator()
+    rosetta_dsl_test_CircularA._serializer(),
+    rosetta_dsl_test_CircularA._validator()
 ]]
 rosetta_dsl_test_CircularA.__annotations__["b"] = Annotated[
     rosetta_dsl_test_CircularB,
-    rosetta_dsl_test_CircularB.serializer(),
-    rosetta_dsl_test_CircularB.validator()
+    rosetta_dsl_test_CircularB._serializer(),
+    rosetta_dsl_test_CircularB._validator()
 ]
 
 # Phase 3: rebuild

@@ -41,7 +41,7 @@ public class PythonAsOperationTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Choice narrowing, single — `as` extracts the named option's value via rune_resolve_attr.
+     * Choice narrowing, single — `as` extracts the named option's value via _rune_resolve_attr.
      */
     @Test
     public void testAsChoiceNarrowingSingle() {
@@ -64,7 +64,7 @@ public class PythonAsOperationTest {
                     foo as Bar
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(self, "foo"), "Bar")
+            result = _rune_resolve_attr(_rune_resolve_attr(self, "foo"), "Bar")
             """);
     }
 
@@ -92,7 +92,7 @@ public class PythonAsOperationTest {
                     foos as Bar
             """,
             """
-            result = rune_resolve_attr_values(rune_resolve_attr(self, "foos"), "Bar")
+            result = _rune_resolve_attr_values(_rune_resolve_attr(self, "foos"), "Bar")
             """);
     }
 
@@ -123,7 +123,7 @@ public class PythonAsOperationTest {
                     foo as Bar
             """,
             """
-            result = (_x if isinstance(rune_unwrap(_x := (rune_resolve_attr(self, "foo"))), Bar) else None)
+            result = (_x if isinstance(_rune_unwrap(_x := (_rune_resolve_attr(self, "foo"))), Bar) else None)
             """);
     }
 
@@ -149,7 +149,7 @@ public class PythonAsOperationTest {
                     foos as Bar
             """,
             """
-            result = [_x for _x in (rune_resolve_attr(self, "foos") or []) if isinstance(rune_unwrap(_x), Bar)]
+            result = [_x for _x in (_rune_resolve_attr(self, "foos") or []) if isinstance(_rune_unwrap(_x), Bar)]
             """);
     }
 
@@ -179,7 +179,7 @@ public class PythonAsOperationTest {
                     foo as Bar -> inner -> attr
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr((_x if isinstance(rune_unwrap(_x := (rune_resolve_attr(self, "foo"))), Bar) else None), "inner"), "attr")
+            result = _rune_resolve_attr(_rune_resolve_attr((_x if isinstance(_rune_unwrap(_x := (_rune_resolve_attr(self, "foo"))), Bar) else None), "inner"), "attr")
             """);
     }
 
@@ -190,7 +190,7 @@ public class PythonAsOperationTest {
     /**
      * Choice narrowing through two levels — `as Opt2` on `NestedFoo` must walk
      * through the intermediate `NestedBar` choice before reaching `Opt2`.
-     * The generator's path-finder must emit a chained {@code rune_resolve_attr}
+     * The generator's path-finder must emit a chained {@code _rune_resolve_attr}
      * for each step in the path, not just the leaf option name directly.
      */
     @Test
@@ -221,7 +221,7 @@ public class PythonAsOperationTest {
                     outer as Opt2
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "outer"), "NestedBar"), "Opt2")
+            result = _rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "outer"), "NestedBar"), "Opt2")
             """);
     }
 
@@ -258,7 +258,7 @@ public class PythonAsOperationTest {
                     outers as Opt2
             """,
             """
-            result = rune_resolve_attr_values(rune_resolve_attr_values(rune_resolve_attr(self, "outers"), "NestedBar"), "Opt2")
+            result = _rune_resolve_attr_values(_rune_resolve_attr_values(_rune_resolve_attr(self, "outers"), "NestedBar"), "Opt2")
             """);
     }
 
@@ -288,7 +288,7 @@ public class PythonAsOperationTest {
                 set result: c as MyString -> scheme
             """,
             """
-            result = (lambda _r: _r.get_meta("scheme") if _r is not None else None)(rune_resolve_attr(rune_resolve_attr(self, "c"), "MyString"))
+            result = (lambda _r: _r.get_meta("scheme") if _r is not None else None)(_rune_resolve_attr(_rune_resolve_attr(self, "c"), "MyString"))
             """);
     }
 
@@ -298,7 +298,7 @@ public class PythonAsOperationTest {
 
     /**
      * Data type narrowing where the argument is an inline conditional constructor —
-     * confirms the {@code isinstance} check wraps the {@code if_cond_fn} result correctly.
+     * confirms the {@code isinstance} check wraps the {@code _if_cond_fn} result correctly.
      */
     @Test
     public void testAsInlineDataTypeConstruction() {
@@ -323,13 +323,13 @@ public class PythonAsOperationTest {
                         as Bar -> barAttr
             """,
             """
-            rune_resolve_attr((_x if isinstance(rune_unwrap(_x := (if_cond_fn(True, _then_fn0, _else_fn0))), Bar) else None), "barAttr")
+            _rune_resolve_attr((_x if isinstance(_rune_unwrap(_x := (_if_cond_fn(True, _then_fn0, _else_fn0))), Bar) else None), "barAttr")
             """);
     }
 
     /**
      * Choice narrowing where the argument is an inline choice constructor —
-     * confirms {@code rune_resolve_attr} is applied directly to the constructed value.
+     * confirms {@code _rune_resolve_attr} is applied directly to the constructed value.
      */
     @Test
     public void testAsInlineChoiceConstruction() {
@@ -352,7 +352,7 @@ public class PythonAsOperationTest {
                         as ChoiceBar -> barAttr
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(ChoiceFoo(ChoiceBar=ChoiceBar(barAttr=42)), "ChoiceBar"), "barAttr")
+            result = _rune_resolve_attr(_rune_resolve_attr(ChoiceFoo(ChoiceBar=ChoiceBar(barAttr=42)), "ChoiceBar"), "barAttr")
             """);
     }
 
@@ -361,8 +361,8 @@ public class PythonAsOperationTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Data type narrowing emits {@code rune_unwrap}. Verifies the standard file header
-     * imports it alongside {@code rune_cow} from {@code rune.runtime.cow}.
+     * Data type narrowing emits {@code _rune_unwrap}. Verifies the standard file header
+     * imports it alongside {@code _rune_cow} from {@code rune.runtime.cow}.
      */
     @Test
     public void testDataTypeNarrowingImportsRuneUnwrap() {
@@ -380,7 +380,7 @@ public class PythonAsOperationTest {
                     foo as Bar
             """);
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "from rune.runtime.cow import rune_cow, rune_unwrap");
+                "from rune.runtime.cow import _rune_cow, _rune_unwrap");
     }
 
     // -------------------------------------------------------------------------
@@ -389,7 +389,7 @@ public class PythonAsOperationTest {
 
     /**
      * When a choice option's type extends a sibling option's type, narrowing to the
-     * subtype must generate the correct {@code rune_resolve_attr} call and must not
+     * subtype must generate the correct {@code _rune_resolve_attr} call and must not
      * throw during code generation.
      *
      * <p>Mirrors Java {@code AsOperationTest#asChoiceOptionThatExtendsSiblingOptionShouldNotThrow}.
@@ -415,7 +415,7 @@ public class PythonAsOperationTest {
                     foo as Qux
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(self, "foo"), "Qux")
+            result = _rune_resolve_attr(_rune_resolve_attr(self, "foo"), "Qux")
             """);
     }
 
@@ -464,7 +464,7 @@ public class PythonAsOperationTest {
                         -> rateSpecification as InflationRateSpecification
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "product"), "economicTerms"), "payout"), "InterestRatePayout"), "rateSpecification"), "InflationRateSpecification")
+            result = _rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "product"), "economicTerms"), "payout"), "InterestRatePayout"), "rateSpecification"), "InflationRateSpecification")
             """);
     }
 
@@ -504,7 +504,7 @@ public class PythonAsOperationTest {
                     outer as Derived
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "outer"), "Inner"), "Derived")
+            result = _rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "outer"), "Inner"), "Derived")
             """);
     }
 
@@ -559,7 +559,7 @@ public class PythonAsOperationTest {
             """,
             // `as Bar` must route through Inner1, not Inner2 (even though Bar extends Foo which is in Inner2)
             """
-            result = rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "outer"), "Inner1"), "Bar")
+            result = _rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "outer"), "Inner1"), "Bar")
             """);
     }
 

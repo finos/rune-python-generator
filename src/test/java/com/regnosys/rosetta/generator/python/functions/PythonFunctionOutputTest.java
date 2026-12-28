@@ -58,8 +58,8 @@ public class PythonFunctionOutputTest {
                 """);
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetFromSingle.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "result = (lambda v: [] if v is None else (v if isinstance(rune_unwrap(v), list) else [v]))"
-                        + "(rune_resolve_attr(self, \"leaf\"))");
+                "result = (lambda v: [] if v is None else (v if isinstance(_rune_unwrap(v), list) else [v]))"
+                        + "(_rune_resolve_attr(self, \"leaf\"))");
     }
 
     /**
@@ -82,7 +82,7 @@ public class PythonFunctionOutputTest {
                 """);
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetFromList.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "result = rune_resolve_attr(self, \"leaves\")");
+                "result = _rune_resolve_attr(self, \"leaves\")");
     }
 
     @Test
@@ -107,9 +107,9 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/FilterQuantity.py").toString();
         // Check core logic separately to maintain robustness
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "filteredQuantities = rune_cow([])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "filteredQuantities = _rune_cow([])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rune_add_to_list(filteredQuantities, rune_filter(rune_resolve_attr(self, \"quantities\"), lambda item: (lambda _items, _value: _value is not None and len(_items) > 0 and all(rune_all_elements(_item, \"=\", _value) for _item in _items))([_item for _item in rune_flatten_list(rune_resolve_attr(item, \"unit\")) if _item is not None], rune_resolve_attr(self, \"unit\")))");
+                "_rune_add_to_list(filteredQuantities, _rune_filter(_rune_resolve_attr(self, \"quantities\"), lambda item: (lambda _items, _value: _value is not None and len(_items) > 0 and all(_rune_all_elements(_item, \"=\", _value) for _item in _items))([_item for _item in _rune_flatten_list(_rune_resolve_attr(item, \"unit\")) if _item is not None], _rune_resolve_attr(self, \"unit\")))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return filteredQuantities");
     }
 
@@ -131,7 +131,7 @@ public class PythonFunctionOutputTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/MakeIntListWithAlias.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = [1]");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"tempList\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"tempList\"))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -149,9 +149,9 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/MakeIntListOnlyWithAlias.py").toString();
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = _rune_cow([])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"tempList\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"tempList\"))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -174,9 +174,9 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/AppendToList.py").toString();
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\"))");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"value\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = _rune_cow([])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"list\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"value\"))");
     }
 
     @Test
@@ -198,9 +198,9 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/AppendToList.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\"))");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"value\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = _rune_cow([])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"list\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result, _rune_resolve_attr(self, \"value\"))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -220,8 +220,8 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/MakeHolderWithItems.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = ObjectBuilder(IntHolder)");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result.items = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result.items, [1, 2, 3])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "result.items = _rune_cow([])");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "_rune_add_to_list(result.items, [1, 2, 3])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -249,7 +249,7 @@ public class PythonFunctionOutputTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestListFunction.py").toString();
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-            "(lambda _left, _right: None if _left is None or _right is None else _left * _right)(item, rune_resolve_attr(self, \"multiplier\"))");
+            "(lambda _left, _right: None if _left is None or _right is None else _left * _right)(item, _rune_resolve_attr(self, \"multiplier\"))");
     }
 
     /**
@@ -277,12 +277,12 @@ public class PythonFunctionOutputTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetPathAfterCopy.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 """
-                    result = rune_resolve_attr(self, "before")
+                    result = _rune_resolve_attr(self, "before")
                     if result is None:
                         result = ObjectBuilder(Outer)
                     if result.inner is None:
                         result.inner = Inner.model_construct(**dict.fromkeys(Inner.model_fields))
-                    result.inner.c = rune_resolve_attr(self, "v")
+                    result.inner.c = _rune_resolve_attr(self, "v")
                 """);
     }
 
@@ -315,7 +315,7 @@ public class PythonFunctionOutputTest {
                     result = Outer(tag=1)
                     if result.inner is None:
                         result.inner = Inner.model_construct(**dict.fromkeys(Inner.model_fields))
-                    result.inner.c = rune_resolve_attr(self, "v")
+                    result.inner.c = _rune_resolve_attr(self, "v")
                 """);
     }
 }

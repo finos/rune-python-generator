@@ -32,7 +32,7 @@ import jakarta.inject.Inject;
  * extracted value (item-side check on the @ref metadata slot):
  * <pre>
  *   extract field then filter reference exists
- *     -&gt;  (lambda item: rune_filter(item, lambda item: item.resolve_ref_key("ref")))(extractedValues)
+ *     -&gt;  (lambda item: _rune_filter(item, lambda item: item.resolve_ref_key("ref")))(extractedValues)
  * </pre>
  *
  * <p>Contrast with {@code generateFeatureCall}'s {@code RosettaMetaType} branch,
@@ -89,13 +89,13 @@ public class PythonSymbolReferenceMetaTypeTest {
 
         // filter uses the field name, not the meta-key "ref"
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "rune_filter(item, lambda item: rune_attr_exists(item.resolve_ref_key(\"partyReference\")))");
+                "_rune_filter(item, lambda item: _rune_attr_exists(item.resolve_ref_key(\"partyReference\")))");
         // raw counterparties fed to the rewritten filter — no post-filter extract step
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "[x for x in rune_resolve_attr(self, \"counterparties\") or [] if x is not None]");
+                "[x for x in _rune_resolve_attr(self, \"counterparties\") or [] if x is not None]");
         testUtils.assertGeneratedDoesNotContain(generated, "resolve_ref_key(\"ref\")");
         testUtils.assertGeneratedDoesNotContain(generated,
-                "map(lambda _p: rune_resolve_attr(_p, \"partyReference\")");
+                "map(lambda _p: _rune_resolve_attr(_p, \"partyReference\")");
     }
 
     /**
@@ -129,11 +129,11 @@ public class PythonSymbolReferenceMetaTypeTest {
 
         // filter uses the field name "tagged", not the meta-key "ref"
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "lambda item: rune_attr_exists(item.resolve_ref_key(\"tagged\"))");
+                "lambda item: _rune_attr_exists(item.resolve_ref_key(\"tagged\"))");
         // no post-filter extract step
         testUtils.assertGeneratedDoesNotContain(generated, "resolve_ref_key(\"ref\")");
         testUtils.assertGeneratedDoesNotContain(generated,
-                "map(lambda _p: rune_resolve_attr(_p, \"tagged\")");
+                "map(lambda _p: _rune_resolve_attr(_p, \"tagged\")");
     }
 
     // -------------------------------------------------------------------------
@@ -166,7 +166,7 @@ public class PythonSymbolReferenceMetaTypeTest {
                             then filter scheme exists
                             then first
                 """,
-                "rune_filter(item, lambda item: rune_attr_exists(item.get_meta(\"scheme\")))");
+                "_rune_filter(item, lambda item: _rune_attr_exists(item.get_meta(\"scheme\")))");
     }
 
     /**
@@ -196,7 +196,7 @@ public class PythonSymbolReferenceMetaTypeTest {
                 """);
 
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "lambda item: rune_attr_exists(item.get_meta(\"scheme\"))");
+                "lambda item: _rune_attr_exists(item.get_meta(\"scheme\"))");
         testUtils.assertGeneratedDoesNotContain(generated,
                 "resolve_ref_key");
     }

@@ -69,11 +69,11 @@ public class PythonEnumTest {
                 \"""
                 A class to specify a legal entity, with a required name and an optional entity identifier (such as the LEI).
                 \"""
-                entityId: Annotated[Optional[list[StrWithMeta | None]], StrWithMeta.serializer(), StrWithMeta.validator(('@scheme', ))] = Field(None, description='A legal entity identifier (e.g. RED entity code).')
+                entityId: Annotated[Optional[list[StrWithMeta | None]], StrWithMeta._serializer(), StrWithMeta._validator(('@scheme', ))] = Field(None, description='A legal entity identifier (e.g. RED entity code).')
                 \"""
                 A legal entity identifier (e.g. RED entity code).
                 \"""
-                name: Annotated[StrWithMeta, StrWithMeta.serializer(), StrWithMeta.validator(('@scheme', ))] = Field(..., description='The legal entity name.')
+                name: Annotated[StrWithMeta, StrWithMeta._serializer(), StrWithMeta._validator(('@scheme', ))] = Field(..., description='The legal entity name.')
                 \"""
                 The legal entity name.
                 \"""
@@ -103,16 +103,16 @@ public class PythonEnumTest {
                 \"""
                 Identifies a party via its ancillary role on a transaction (e.g. CCP or DCO through which the trade test be cleared.)
                 \"""
-                legalEntity: Annotated[Optional[LegalEntity], LegalEntity.serializer(), LegalEntity.validator(('@key', '@key:external'))] = Field(None, description='')
+                legalEntity: Annotated[Optional[LegalEntity], LegalEntity._serializer(), LegalEntity._validator(('@key', '@key:external'))] = Field(None, description='')
 
-                @rune_condition
+                @_rune_condition
                 def condition_0_(self):
                     item = self
-                    return rune_check_one_of(item, 'ancillaryParty', 'legalEntity', necessity=True)
+                    return _rune_check_one_of(item, 'ancillaryParty', 'legalEntity', necessity=True)
             """;
 
         String expectedTestType4 = """
-            class AncillaryRoleEnum(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+            class AncillaryRoleEnum(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                 \"""
                 Defines the enumerated values to specify the ancillary roles to the transaction. The product is agnostic to the actual parties involved in the transaction, with the party references abstracted away from the product definition and replaced by the AncillaryRoleEnum. The AncillaryRoleEnum can then be positioned in the product and the AncillaryParty type, which is positioned outside of the product definition, allows the AncillaryRoleEnum to be associated with an actual party reference.
                 \"""
@@ -126,7 +126,7 @@ public class PythonEnumTest {
                 \"""
             """;
         String expectedTestType5 = """
-            class TelephoneTypeEnum(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+            class TelephoneTypeEnum(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                 \"""
                 The enumerated values to specify the type of telephone number, e.g. work vs. mobile.
                 \"""
@@ -185,21 +185,21 @@ public class PythonEnumTest {
                 \"""
                 Provides an enumerated value for a capacity unit, generally used in the context of defining quantities for commodities.
                 \"""
-                weatherUnit: Annotated[Optional[com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum], com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum.serializer(), com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum.validator(('@scheme', ))] = Field(None, description='Provides an enumerated values for a weather unit, generally used in the context of defining quantities for commodities.')
+                weatherUnit: Annotated[Optional[com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum], com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum._serializer(), com.rosetta.test.model.WeatherUnitEnum.WeatherUnitEnum._validator(('@scheme', ))] = Field(None, description='Provides an enumerated values for a weather unit, generally used in the context of defining quantities for commodities.')
                 \"""
                 Provides an enumerated values for a weather unit, generally used in the context of defining quantities for commodities.
                 \"""
 
-                @rune_condition
+                @_rune_condition
                 def condition_0_UnitType(self):
                     \"""
                     Requires that a unit type must be set.
                     \"""
                     item = self
-                    return rune_check_one_of(item, 'capacityUnit', 'weatherUnit', necessity=True)
+                    return _rune_check_one_of(item, 'capacityUnit', 'weatherUnit', necessity=True)
             """;
         String expectedTestType3 = """
-            class WeatherUnitEnum(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+            class WeatherUnitEnum(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                 \"""
                 Provides enumerated values for weather units, generally used in the context of defining quantities for commodities.
                 \"""
@@ -211,7 +211,7 @@ public class PythonEnumTest {
                 \"""
             """;
         String expectedTestType4 = """
-            class CapacityUnitEnum(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+            class CapacityUnitEnum(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                 \"""
                 Provides enumerated values for capacity units, generally used in the context of defining quantities for commodities.
                 \"""
@@ -259,7 +259,7 @@ public class PythonEnumTest {
         // wrapper with the correct @key tags. Enums use module-style import so
         // the reference stays fully qualified as namespace.EnumName.EnumName.
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "currency: Annotated[test.metadata.CurrencyEnum.CurrencyEnum, test.metadata.CurrencyEnum.CurrencyEnum.serializer(), test.metadata.CurrencyEnum.CurrencyEnum.validator(('@key', '@key:external'))]");
+                "currency: Annotated[test.metadata.CurrencyEnum.CurrencyEnum, test.metadata.CurrencyEnum.CurrencyEnum._serializer(), test.metadata.CurrencyEnum.CurrencyEnum._validator(('@key', '@key:external'))]");
 
         // Also verify the key-ref constraints
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
@@ -292,6 +292,6 @@ public class PythonEnumTest {
         // Enums should be consistently wrapped in Annotated to support metadata
         // during deserialization even if not explicitly required in Rosetta.
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "currency: Annotated[test.metadata.CurrencyEnum.CurrencyEnum, test.metadata.CurrencyEnum.CurrencyEnum.serializer(), test.metadata.CurrencyEnum.CurrencyEnum.validator(('@key', '@key:external'))] = Field(..., description='')");
+                "currency: Annotated[test.metadata.CurrencyEnum.CurrencyEnum, test.metadata.CurrencyEnum.CurrencyEnum._serializer(), test.metadata.CurrencyEnum.CurrencyEnum._validator(('@key', '@key:external'))] = Field(..., description='')");
     }
 }

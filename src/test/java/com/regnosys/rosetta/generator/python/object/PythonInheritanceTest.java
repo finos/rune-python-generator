@@ -138,14 +138,14 @@ public class PythonInheritanceTest {
                 """).toString();
 
         String expectedBar = """
-                class Bar(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+                class Bar(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                     BAR = "bar"
                     FOO_0 = "foo0"
                     FOO_1 = "foo1"
                 """;
 
         String expectedBaz = """
-                class Baz(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+                class Baz(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                     BAR = "bar"
                     BAZ = "baz"
                     FOO_0 = "foo0"
@@ -153,7 +153,7 @@ public class PythonInheritanceTest {
                 """;
 
         String expectedFoo = """
-                class Foo(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+                class Foo(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                     FOO_0 = "foo0"
                     FOO_1 = "foo1"
                 """;
@@ -290,7 +290,7 @@ public class PythonInheritanceTest {
                 \"\"\"
                 Specifies the value of the measure as a number. Optional because in a measure vector or schedule, this single value may be omitted.
                 \"\"\"
-                unit: Annotated[Optional[UnitType], UnitType.serializer(), UnitType.validator()] = Field(None, description='Qualifies the unit by which the amount is measured. Optional because a measure may be unit-less (e.g. when representing a ratio between amounts in the same unit).')
+                unit: Annotated[Optional[UnitType], UnitType._serializer(), UnitType._validator()] = Field(None, description='Qualifies the unit by which the amount is measured. Optional because a measure may be unit-less (e.g. when representing a ratio between amounts in the same unit).')
                 \"\"\"
                 Qualifies the unit by which the amount is measured. Optional because a measure may be unit-less (e.g. when representing a ratio between amounts in the same unit).
                 \"\"\"
@@ -304,10 +304,10 @@ public class PythonInheritanceTest {
                 Defines a concrete measure as a number associated to a unit. It extends MeasureBase by requiring the value attribute to be present. A measure may be unit-less so the unit attribute is still optional.
                 \"\"\"
 
-                @rune_condition
+                @_rune_condition
                 def condition_0_ValueExists(self):
                     item = self
-                    _result = rune_attr_exists(rune_resolve_attr(self, "value"))
+                    _result = _rune_attr_exists(_rune_resolve_attr(self, "value"))
                     return True if _result is None else _result
             """);
 
@@ -330,15 +330,15 @@ public class PythonInheritanceTest {
                 \"\"\"
                 Provides an enumerated value for financial units, generally used in the context of defining quantities for securities.
                 \"\"\"
-                currency: Annotated[Optional[StrWithMeta], StrWithMeta.serializer(), StrWithMeta.validator(('@scheme', ))] = Field(None, description='Defines the currency to be used as a unit for a price, quantity, or other purpose.')
+                currency: Annotated[Optional[StrWithMeta], StrWithMeta._serializer(), StrWithMeta._validator(('@scheme', ))] = Field(None, description='Defines the currency to be used as a unit for a price, quantity, or other purpose.')
                 \"\"\"
                 Defines the currency to be used as a unit for a price, quantity, or other purpose.
                 \"\"\"
 
-                @rune_condition
+                @_rune_condition
                 def condition_0_UnitType(self):
                     item = self
-                    return rune_check_one_of(item, 'capacityUnit', 'weatherUnit', 'financialUnit', 'currency', necessity=True)
+                    return _rune_check_one_of(item, 'capacityUnit', 'weatherUnit', 'financialUnit', 'currency', necessity=True)
             """);
     }
 
@@ -361,10 +361,10 @@ public class PythonInheritanceTest {
                 firstPet Animal (1..1)
             """;
         testUtils.assertBundleContainsExpectedString(model,
-            "pet: Annotated[Optional[Animal], Animal.serializer(), Animal.validator()] = Field(None, description='')");
+            "pet: Annotated[Optional[Animal], Animal._serializer(), Animal._validator()] = Field(None, description='')");
         testUtils.assertBundleContainsExpectedString(model,
-            "pets: Annotated[Optional[list[Animal | None]], Animal.serializer(), Animal.validator()] = Field(None, description='')");
+            "pets: Annotated[Optional[list[Animal | None]], Animal._serializer(), Animal._validator()] = Field(None, description='')");
         testUtils.assertBundleContainsExpectedString(model,
-            "firstPet: Annotated[Animal, Animal.serializer(), Animal.validator()] = Field(..., description='')");
+            "firstPet: Annotated[Animal, Animal._serializer(), Animal._validator()] = Field(..., description='')");
     }
 }

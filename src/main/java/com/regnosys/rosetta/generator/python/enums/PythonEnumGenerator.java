@@ -65,7 +65,7 @@ public class PythonEnumGenerator {
         List<RosettaEnumValue> allValues = getAllEnumValues(enume);
         writer.appendLine("class "
             + enume.getName()
-            + "(rune.runtime.metadata.EnumWithMetaMixin, Enum):");
+            + "(rune.runtime.metadata._EnumWithMetaMixin, Enum):");
         writer.indent();
 
         if (enume.getDefinition() != null) {

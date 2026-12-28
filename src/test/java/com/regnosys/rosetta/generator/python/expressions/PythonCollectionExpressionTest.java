@@ -46,7 +46,7 @@ public class PythonCollectionExpressionTest {
                         items min = 1
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestAggregations(items: list[int | None] | None) -> bool:
                             \"\"\"
@@ -62,10 +62,10 @@ public class PythonCollectionExpressionTest {
                             \"\"\"
                             self = inspect.currentframe()
 
-                            items = rune_cow(items)
+                            items = _rune_cow(items)
 
 
-                            result = ((rune_all_elements((lambda items: sum(x for x in (items or []) if x is not None) if items is not None else None)(rune_resolve_attr(self, \"items\")), \"=\", 10) and rune_all_elements((lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)(rune_resolve_attr(self, \"items\")), \"=\", 5)) and rune_all_elements((lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)(rune_resolve_attr(self, \"items\")), \"=\", 1))
+                            result = ((_rune_all_elements((lambda items: sum(x for x in (items or []) if x is not None) if items is not None else None)(_rune_resolve_attr(self, \"items\")), \"=\", 10) and _rune_all_elements((lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)(_rune_resolve_attr(self, \"items\")), \"=\", 5)) and _rune_all_elements((lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)(_rune_resolve_attr(self, \"items\")), \"=\", 1))
 
 
                             return result
@@ -86,7 +86,7 @@ public class PythonCollectionExpressionTest {
                         items last = 5
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestAccessors(items: list[int | None] | None) -> bool:
                             \"\"\"
@@ -102,10 +102,10 @@ public class PythonCollectionExpressionTest {
                             \"\"\"
                             self = inspect.currentframe()
 
-                            items = rune_cow(items)
+                            items = _rune_cow(items)
 
 
-                            result = (rune_all_elements(next((x for x in (rune_resolve_attr(self, \"items\") or []) if x is not None), None), \"=\", 1) and rune_all_elements(next((x for x in reversed(rune_resolve_attr(self, \"items\") or []) if x is not None), None), \"=\", 5))
+                            result = (_rune_all_elements(next((x for x in (_rune_resolve_attr(self, \"items\") or []) if x is not None), None), \"=\", 1) and _rune_all_elements(next((x for x in reversed(_rune_resolve_attr(self, \"items\") or []) if x is not None), None), \"=\", 5))
 
 
                             return result
@@ -125,7 +125,7 @@ public class PythonCollectionExpressionTest {
                         items sort
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestSort(items: list[int | None] | None) -> list[int | None]:
                             \"\"\"
@@ -141,10 +141,10 @@ public class PythonCollectionExpressionTest {
                             \"\"\"
                             self = inspect.currentframe()
 
-                            items = rune_cow(items)
+                            items = _rune_cow(items)
 
 
-                            result = (lambda items: rune_sorted(items, skip_none=True) if items is not None else None)(rune_resolve_attr(self, \"items\"))
+                            result = (lambda items: rune_sorted(items, skip_none=True) if items is not None else None)(_rune_resolve_attr(self, \"items\"))
 
 
                             return result
@@ -166,7 +166,7 @@ public class PythonCollectionExpressionTest {
                         list1 = list2
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestListComparison(list1: list[int | None] | None, list2: list[int | None] | None) -> bool:
                             \"\"\"
@@ -184,11 +184,11 @@ public class PythonCollectionExpressionTest {
                             \"\"\"
                             self = inspect.currentframe()
 
-                            list1 = rune_cow(list1)
-                            list2 = rune_cow(list2)
+                            list1 = _rune_cow(list1)
+                            list2 = _rune_cow(list2)
 
 
-                            result = rune_all_elements(rune_resolve_attr(self, \"list1\"), \"=\", rune_resolve_attr(self, \"list2\"))
+                            result = _rune_all_elements(_rune_resolve_attr(self, \"list1\"), \"=\", _rune_resolve_attr(self, \"list2\"))
 
 
                             return result
@@ -207,7 +207,7 @@ public class PythonCollectionExpressionTest {
                         [1, 2, 3]
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestLiteral() -> list[int | None]:
                             \"\"\"
@@ -242,7 +242,7 @@ public class PythonCollectionExpressionTest {
                         items reverse
                 """,
                 """
-                        @replaceable
+                        @_replaceable
                         @validate_call
                         def TestReverse(items: list[int | None] | None) -> list[int | None]:
                             \"\"\"
@@ -258,10 +258,10 @@ public class PythonCollectionExpressionTest {
                             \"\"\"
                             self = inspect.currentframe()
 
-                            items = rune_cow(items)
+                            items = _rune_cow(items)
 
 
-                            result = (lambda items: list(reversed([x for x in (items or []) if x is not None])) if items is not None else None)(rune_resolve_attr(self, \"items\"))
+                            result = (lambda items: list(reversed([x for x in (items or []) if x is not None])) if items is not None else None)(_rune_resolve_attr(self, \"items\"))
 
 
                             return result
@@ -289,9 +289,9 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class TestFilter(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "items: Annotated[Optional[list[Item | None]], Item.serializer(), Item.validator()] = Field(None, description='')");
+                "items: Annotated[Optional[list[Item | None]], Item._serializer(), Item._validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "_result = rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(rune_filter(rune_resolve_attr(self, \"items\"), lambda item: rune_all_elements(rune_resolve_attr(item, \"val\"), \">\", 5))), \"=\", 0)");
+                "_result = _rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(_rune_filter(_rune_resolve_attr(self, \"items\"), lambda item: _rune_all_elements(_rune_resolve_attr(item, \"val\"), \">\", 5))), \"=\", 0)");
     }
 
     /**
@@ -312,7 +312,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "def TestNestedNested(items: list[InstanceOf[Item] | None] | None) -> int:");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "result = (lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(rune_filter(rune_resolve_attr(self, \"items\"), lambda item: rune_all_elements(rune_resolve_attr(item, \"val\"), \">\", 5)))");
+                "result = (lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))(_rune_filter(_rune_resolve_attr(self, \"items\"), lambda item: _rune_all_elements(_rune_resolve_attr(item, \"val\"), \">\", 5)))");
     }
 
     // -------------------------------------------------------------------------
@@ -337,9 +337,9 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class TestMap(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "items: Annotated[Optional[list[Item | None]], Item.serializer(), Item.validator()] = Field(None, description='')");
+                "items: Annotated[Optional[list[Item | None]], Item._serializer(), Item._validator()] = Field(None, description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "_result = rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))([x for x in map(lambda item: rune_resolve_attr(item, \"val\"), rune_resolve_attr(self, \"items\") or []) if x is not None]), \"=\", 0)");
+                "_result = _rune_all_elements((lambda item: (lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(_rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))(item))([x for x in map(lambda item: _rune_resolve_attr(item, \"val\"), _rune_resolve_attr(self, \"items\") or []) if x is not None]), \"=\", 0)");
     }
 
     // -------------------------------------------------------------------------
@@ -367,9 +367,9 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class Foo(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "bars: Annotated[Optional[list[Bar | None]], Bar.serializer(), Bar.validator()] = Field(None, description='test bar')");
+                "bars: Annotated[Optional[list[Bar | None]], Bar._serializer(), Bar._validator()] = Field(None, description='test bar')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "_result = rune_all_elements([1, 2, 3], \"=\", (lambda item: (lambda nested: [x for sub in (nested or []) if sub is not None for x in (sub if (hasattr(sub, '__iter__') and not isinstance(sub, (str, dict, bytes, bytearray))) else [sub]) if x is not None] if nested is not None else None)(item))([x for x in map(lambda item: rune_resolve_attr(item, \"numbers\"), rune_resolve_attr(self, \"bars\") or []) if x is not None]))");
+                "_result = _rune_all_elements([1, 2, 3], \"=\", (lambda item: (lambda nested: [x for sub in (nested or []) if sub is not None for x in (sub if (hasattr(sub, '__iter__') and not isinstance(sub, (str, dict, bytes, bytearray))) else [sub]) if x is not None] if nested is not None else None)(item))([x for x in map(lambda item: _rune_resolve_attr(item, \"numbers\"), _rune_resolve_attr(self, \"bars\") or []) if x is not None]))");
     }
 
     // -------------------------------------------------------------------------
@@ -399,7 +399,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class Test(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "aValue: Annotated[list[A | None], A.serializer(), A.validator()] = Field(..., description='Test A type aValue', min_length=1)");
+                "aValue: Annotated[list[A | None], A._serializer(), A._validator()] = Field(..., description='Test A type aValue', min_length=1)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "def condition_0_TestCond(self):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "[_item for _i, _item in enumerate(_items) if _values[_i] not in _values[:_i]]");
@@ -440,7 +440,7 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "class Test(BaseDataClass):");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "aValue: Annotated[list[A | None], A.serializer(), A.validator()] = Field(..., description='Test A type aValue', min_length=1)");
+                "aValue: Annotated[list[A | None], A._serializer(), A._validator()] = Field(..., description='Test A type aValue', min_length=1)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "def condition_0_TestCond(self):");
 
         // Targeted assertions for A class
@@ -484,19 +484,19 @@ public class PythonCollectionExpressionTest {
                     Test boolean field2
                     \"""
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn0():
-                            return rune_any_elements(["B", "C", "D"], "=", rune_resolve_attr(self, "field2"))
+                            return _rune_any_elements(["B", "C", "D"], "=", _rune_resolve_attr(self, "field2"))
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
                         return True if _result is None else _result""");
     }
 
@@ -514,19 +514,19 @@ public class PythonCollectionExpressionTest {
                         then ["B", "C", "D"] any <> field2
                 """,
                 """
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn0():
-                            return rune_any_elements(["B", "C", "D"], "<>", rune_resolve_attr(self, "field2"))
+                            return _rune_any_elements(["B", "C", "D"], "<>", _rune_resolve_attr(self, "field2"))
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
                         return True if _result is None else _result
                 """);
     }
@@ -545,25 +545,25 @@ public class PythonCollectionExpressionTest {
                         then ["B", "C", "D"] all <> field2
                 """,
                 """
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn0():
-                            return (not rune_any_elements(["B", "C", "D"], "=", rune_resolve_attr(self, "field2")))
+                            return (not _rune_any_elements(["B", "C", "D"], "=", _rune_resolve_attr(self, "field2")))
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "field1"), "=", "A"), _then_fn0, _else_fn0)
                         return True if _result is None else _result
                 """);
     }
 
     /**
-     * Test case for any <> with list rhs — cross-product, rune_any_elements used directly.
+     * Test case for any <> with list rhs — cross-product, _rune_any_elements used directly.
      */
     @Test
     public void testGenerateAnyNotEqualsListRhsCondition() {
@@ -575,19 +575,19 @@ public class PythonCollectionExpressionTest {
                         field1 any <> field2
                 """,
                 """
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
-                        _result = rune_any_elements(rune_resolve_attr(self, "field1"), "<>", rune_resolve_attr(self, "field2"))
+                        _result = _rune_any_elements(_rune_resolve_attr(self, "field1"), "<>", _rune_resolve_attr(self, "field2"))
                         return True if _result is None else _result
                 """);
     }
 
     /**
-     * Test case for all <> with list rhs — pairwise rune_all_elements, no De Morgan needed.
+     * Test case for all <> with list rhs — pairwise _rune_all_elements, no De Morgan needed.
      */
     @Test
     public void testGenerateAllNotEqualsListRhsCondition() {
@@ -599,20 +599,20 @@ public class PythonCollectionExpressionTest {
                         field1 all <> field2
                 """,
                 """
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
-                        _result = (not rune_any_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        _result = (not _rune_any_elements(_rune_resolve_attr(self, "field1"), "=", _rune_resolve_attr(self, "field2")))
                         return True if _result is None else _result
                 """);
     }
 
     /**
      * Test case for plain <> (no cardinality modifier) with two list operands.
-     * Must emit (not rune_all_elements(..., "=", ...)) — true when lengths differ or any element differs.
+     * Must emit (not _rune_all_elements(..., "=", ...)) — true when lengths differ or any element differs.
      */
     @Test
     public void testGeneratePlainNotEqualsListRhsCondition() {
@@ -624,13 +624,13 @@ public class PythonCollectionExpressionTest {
                         field1 <> field2
                 """,
                 """
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
-                        _result = (not rune_all_elements(rune_resolve_attr(self, "field1"), "=", rune_resolve_attr(self, "field2")))
+                        _result = (not _rune_all_elements(_rune_resolve_attr(self, "field1"), "=", _rune_resolve_attr(self, "field2")))
                         return True if _result is None else _result
                 """);
     }
@@ -663,7 +663,7 @@ public class PythonCollectionExpressionTest {
                 """).toString();
 
         String expectedC = """
-                class C(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+                class C(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                     \"""
                     Test type C
                     \"""
@@ -703,7 +703,7 @@ public class PythonCollectionExpressionTest {
                     \"""
                     Test int field 2
                     \"""
-                    aValue: Annotated[list[A | None], A.serializer(), A.validator()] = Field(..., description='Test A type aValue', min_length=1)
+                    aValue: Annotated[list[A | None], A._serializer(), A._validator()] = Field(..., description='Test A type aValue', min_length=1)
                     \"""
                     Test A type aValue
                     \"""
@@ -715,7 +715,7 @@ public class PythonCollectionExpressionTest {
                     \"""
                     Test filter operation condition
                     \"""
-                    bValue: Annotated[list[B | None], B.serializer(), B.validator()] = Field(..., description='Test B type bValue', min_length=1)
+                    bValue: Annotated[list[B | None], B._serializer(), B._validator()] = Field(..., description='Test B type bValue', min_length=1)
                     \"""
                     Test B type bValue
                     \"""
@@ -724,19 +724,19 @@ public class PythonCollectionExpressionTest {
                     Test bool type field3
                     \"""
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn0():
-                            return rune_contains(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bValue"), "aValue"), "cValue"), com.rosetta.test.model.C.C.FIELD_4)
+                            return _rune_contains(_rune_resolve_attr(_rune_resolve_attr(_rune_resolve_attr(self, "bValue"), "aValue"), "cValue"), com.rosetta.test.model.C.C.FIELD_4)
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", True), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "field3"), "=", True), _then_fn0, _else_fn0)
                         return True if _result is None else _result
                 """;
 
@@ -784,25 +784,25 @@ public class PythonCollectionExpressionTest {
                     Test boolean field3
                     \"""
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn1():
-                            return rune_all_elements(rune_resolve_attr(self, "field3"), "=", True)
+                            return _rune_all_elements(_rune_resolve_attr(self, "field3"), "=", True)
 
                         def _else_fn1():
                             return True
 
                         def _then_fn0():
-                            return if_cond_fn((rune_any_elements(["B", "C", "D"], "=", rune_resolve_attr(self, "field2")) and rune_disjoint(["A"], rune_resolve_attr(self, "field1"))), _then_fn1, _else_fn1)
+                            return _if_cond_fn((_rune_any_elements(["B", "C", "D"], "=", _rune_resolve_attr(self, "field2")) and _rune_disjoint(["A"], _rune_resolve_attr(self, "field1"))), _then_fn1, _else_fn1)
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field3"), "=", False), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_resolve_attr(self, "field3"), "=", False), _then_fn0, _else_fn0)
                         return True if _result is None else _result""");
     }
 
@@ -827,10 +827,10 @@ public class PythonCollectionExpressionTest {
                             field1: list[str | None] = Field(..., description='', min_length=1)
                             delimiter: str = Field(..., description='')
 
-                            @rune_condition
+                            @_rune_condition
                             def condition_0_JoinCheck(self):
                                 item = self
-                                _result = rune_all_elements((lambda items, sep: (sep or "").join(x for x in (items or []) if x is not None) if items is not None else None)(rune_resolve_attr(self, "field1"), rune_resolve_attr(self, "delimiter")), "=", "A,B")
+                                _result = _rune_all_elements((lambda items, sep: (sep or "").join(x for x in (items or []) if x is not None) if items is not None else None)(_rune_resolve_attr(self, "field1"), _rune_resolve_attr(self, "delimiter")), "=", "A,B")
                                 return True if _result is None else _result""");
     }
 
@@ -856,7 +856,7 @@ public class PythonCollectionExpressionTest {
                 """).toString();
 
         String expectedTestEnum = """
-                class TestEnum(rune.runtime.metadata.EnumWithMetaMixin, Enum):
+                class TestEnum(rune.runtime.metadata._EnumWithMetaMixin, Enum):
                     \"""
                     Enum to test
                     \"""
@@ -884,19 +884,19 @@ public class PythonCollectionExpressionTest {
                     Test number field 2
                     \"""
 
-                    @rune_condition
+                    @_rune_condition
                     def condition_0_TestCond(self):
                         \"""
                         Test condition
                         \"""
                         item = self
                         def _then_fn0():
-                            return rune_all_elements(rune_resolve_attr(self, "field2"), "=", 0)
+                            return _rune_all_elements(_rune_resolve_attr(self, "field2"), "=", 0)
 
                         def _else_fn0():
                             return True
 
-                        _result = if_cond_fn(rune_all_elements(rune_get_only_element([x for x in (rune_resolve_attr(self, \"field1\") or []) if x is not None]), \"=\", com.rosetta.test.model.TestEnum.TestEnum.TEST_ENUM_VALUE_1), _then_fn0, _else_fn0)
+                        _result = _if_cond_fn(_rune_all_elements(_rune_get_only_element([x for x in (_rune_resolve_attr(self, \"field1\") or []) if x is not None]), \"=\", com.rosetta.test.model.TestEnum.TestEnum.TEST_ENUM_VALUE_1), _then_fn0, _else_fn0)
                         return True if _result is None else _result""";
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython, expectedTestEnum);
@@ -913,7 +913,7 @@ public class PythonCollectionExpressionTest {
 
     /**
      * {@code items sort [ item -> val ]} generates a sort with a {@code key=} lambda
-     * that uses {@code rune_resolve_attr} to extract the key field.
+     * that uses {@code _rune_resolve_attr} to extract the key field.
      */
     @Test
     public void testSortWithKeyExpression() {
@@ -927,7 +927,7 @@ public class PythonCollectionExpressionTest {
                     set result:
                         items sort [ item -> val ]
                 """,
-                "(lambda items: rune_sorted(items, key=lambda item: rune_resolve_attr(item, \"val\"), skip_none=True) if items is not None else None)(rune_resolve_attr(self, \"items\"))");
+                "(lambda items: rune_sorted(items, key=lambda item: _rune_resolve_attr(item, \"val\"), skip_none=True) if items is not None else None)(_rune_resolve_attr(self, \"items\"))");
     }
 
     /**
@@ -950,7 +950,7 @@ public class PythonCollectionExpressionTest {
                     output: out Contract (1..1)
                     set out -> parties: c -> parties sort [ item -> name ]
                 """,
-                "out.parties = (lambda items: rune_sorted(items, key=lambda item: rune_resolve_attr(item, \"name\"), skip_none=True) if items is not None else None)(rune_resolve_attr(rune_resolve_attr(self, \"c\"), \"parties\"))");
+                "out.parties = (lambda items: rune_sorted(items, key=lambda item: _rune_resolve_attr(item, \"name\"), skip_none=True) if items is not None else None)(_rune_resolve_attr(_rune_resolve_attr(self, \"c\"), \"parties\"))");
     }
 
     @Test
@@ -971,7 +971,7 @@ public class PythonCollectionExpressionTest {
 
         String generatedPython = gf.get("src/com/test/functions/SumList.py").toString();
 
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"items\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), _rune_resolve_attr(self, \"items\"))");
     }
 
     /**
@@ -992,14 +992,14 @@ public class PythonCollectionExpressionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/ConditionalExtract.py").toString();
 
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "if_cond_fn(rune_all_elements(item, \">\", 0), lambda: item, lambda: 0)");
+                "_if_cond_fn(_rune_all_elements(item, \">\", 0), lambda: item, lambda: 0)");
         assertFalse(generatedPython.contains("def _then_fn"),
                 "Conditional inside extract must not use pre-hoisted closure (item not in scope)");
     }
 
     /**
      * A filter on a single value applies the test to that value and keeps a single result.
-     * Passing the value to rune_filter would iterate it as if it were a list.
+     * Passing the value to _rune_filter would iterate it as if it were a list.
      */
     @Test
     public void testFilterOnSingleValueDoesNotIterate() {
@@ -1018,12 +1018,12 @@ public class PythonCollectionExpressionTest {
                 """);
         String generated = python.get("src/com/rosetta/test/model/functions/FilterSingle.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "result = (lambda item: item if item is not None and (rune_attr_exists(rune_resolve_attr(item, \"value\"))) else None)(rune_resolve_attr(self, \"lone\"))");
-        testUtils.assertGeneratedDoesNotContain(generated, "rune_filter(");
+                "result = (lambda item: item if item is not None and (_rune_attr_exists(_rune_resolve_attr(item, \"value\"))) else None)(_rune_resolve_attr(self, \"lone\"))");
+        testUtils.assertGeneratedDoesNotContain(generated, "_rune_filter(");
     }
 
     /**
-     * A filter on a list still uses rune_filter.
+     * A filter on a list still uses _rune_filter.
      */
     @Test
     public void testFilterOnListUsesRuneFilter() {
@@ -1042,7 +1042,7 @@ public class PythonCollectionExpressionTest {
                 """);
         String generated = python.get("src/com/rosetta/test/model/functions/FilterMany.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "rune_filter(rune_resolve_attr(self, \"leaves\"), lambda item: rune_attr_exists(rune_resolve_attr(item, \"value\")))");
+                "_rune_filter(_rune_resolve_attr(self, \"leaves\"), lambda item: _rune_attr_exists(_rune_resolve_attr(item, \"value\")))");
     }
 
     /**
@@ -1061,8 +1061,8 @@ public class PythonCollectionExpressionTest {
                 """).get("src/com/rosetta/test/model/functions/Call.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "result = (lambda _items, _value: _value is not None and len(_items) > 0 and "
-                        + "all(rune_all_elements(_item, \">\", _value) for _item in _items))("
-                        + "[_item for _item in rune_flatten_list(rune_resolve_attr(self, \"numbers\")) if _item is not None], "
-                        + "rune_resolve_attr(self, \"value\"))");
+                        + "all(_rune_all_elements(_item, \">\", _value) for _item in _items))("
+                        + "[_item for _item in _rune_flatten_list(_rune_resolve_attr(self, \"numbers\")) if _item is not None], "
+                        + "_rune_resolve_attr(self, \"value\"))");
     }
 }
