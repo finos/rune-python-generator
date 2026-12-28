@@ -1042,4 +1042,25 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "rune_filter(rune_resolve_attr(self, \"leaves\"), lambda item: rune_attr_exists(rune_resolve_attr(item, \"value\")))");
     }
+
+    /**
+     * With a single value on the right, all compares every item to it (#384).
+     */
+    @Test
+    public void testAllComparesEveryItemToASingleValue() {
+        String generated = testUtils.generatePythonFromString("""
+                func Call:
+                    inputs:
+                        numbers int (0..*)
+                        value int (1..1)
+                    output:
+                        result boolean (1..1)
+                    set result: numbers all > value
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "result = (lambda _items, _value: _value is not None and len(_items) > 0 and "
+                        + "all(rune_all_elements(_item, \">\", _value) for _item in _items))("
+                        + "[_item for _item in rune_flatten_list(rune_resolve_attr(self, \"numbers\")) if _item is not None], "
+                        + "rune_resolve_attr(self, \"value\"))");
+    }
 }

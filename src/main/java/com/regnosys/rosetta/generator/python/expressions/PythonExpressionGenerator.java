@@ -965,6 +965,14 @@ public final class PythonExpressionGenerator {
                     // De Morgan avoids rune_all_elements pairwise zip which fails when len(x) != len([y])
                     return "(not rune_any_elements(" + left + ", \"=\", " + right + "))";
                 }
+                if (!cardinalityProvider.isMulti(mod.getRight())) {
+                    // all <op> scalar  — every item is compared to the value. As in Java, an empty
+                    // list or an absent value gives False.
+                    return "(lambda _items, _value: _value is not None and len(_items) > 0 and "
+                            + "all(rune_all_elements(_item, \"" + op + "\", _value) for _item in _items))("
+                            + "[_item for _item in rune_flatten_list(" + left + ") if _item is not None], "
+                            + right + ")";
+                }
                 // all <op> list  — rune_all_elements pairwise is correct when both sides are lists
                 return "rune_all_elements(" + left + ", \"" + op + "\", " + right + ")";
             } else {

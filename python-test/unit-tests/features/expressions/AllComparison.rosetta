@@ -1,0 +1,88 @@
+namespace rosetta_dsl.test.expressions.all_comparison : <"generate Python unit tests from Rosetta.">
+
+enum Color:
+    Red
+    Blue
+
+func AllEqual:
+    inputs:
+        numbers int (0..*)
+        value int (0..1)
+    output:
+        result boolean (1..1)
+    set result: numbers all = value
+
+func AllGreater:
+    inputs:
+        numbers int (0..*)
+        value int (0..1)
+    output:
+        result boolean (1..1)
+    set result: numbers all > value
+
+func AllGreaterOrEqual:
+    inputs:
+        numbers int (0..*)
+        value int (0..1)
+    output:
+        result boolean (1..1)
+    set result: numbers all >= value
+
+func AllLess:
+    inputs:
+        numbers int (0..*)
+        value int (0..1)
+    output:
+        result boolean (1..1)
+    set result: numbers all < value
+
+func AllLessOrEqual:
+    inputs:
+        numbers int (0..*)
+        value int (0..1)
+    output:
+        result boolean (1..1)
+    set result: numbers all <= value
+
+func ListsEqual: <"Two lists are compared item by item, without all.">
+    inputs:
+        numbers int (0..*)
+        others int (0..*)
+    output:
+        result boolean (1..1)
+    set result: numbers = others
+
+func AllTextEqual:
+    inputs:
+        words string (0..*)
+        value string (1..1)
+    output:
+        result boolean (1..1)
+    set result: words all = value
+
+func AllRed:
+    inputs:
+        colors Color (0..*)
+    output:
+        result boolean (1..1)
+    set result: colors all = Color -> Red
+
+func EveryResultIsTrue:
+    inputs:
+        numbers int (0..*)
+    output:
+        result boolean (1..1)
+    set result:
+        numbers
+            extract item > 0
+            then all = True
+
+type Part:
+    size int (0..1)
+
+type Assembly:
+    limit int (1..1)
+    parts Part (0..*)
+
+    condition PartsWithinLimit:
+        parts -> size all <= limit
