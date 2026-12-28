@@ -80,3 +80,24 @@ func MakeSchedule: <"Constructed records can be serialized.">
         local: dateTime { date: d, time: t },
         zoned: zonedDateTime { date: d, time: t, timezone: zone }
     }
+
+func MakeZonedDates: <"A zonedDateTime can be constructed inside a list literal.">
+    inputs:
+        d date (1..1)
+        t time (1..1)
+        zone string (0..1)
+    output:
+        result zonedDateTime (0..*)
+    set result: [zonedDateTime { date: d, time: t, timezone: zone }, zonedDateTime { date: d, time: t, timezone: "Z" }]
+
+func ZonedStarts: <"A zonedDateTime can be constructed in a closure whose result is used by another.">
+    inputs:
+        days date (0..*)
+        t time (1..1)
+        zone string (1..1)
+    output:
+        result zonedDateTime (0..*)
+    set result:
+        days
+            extract d [ zonedDateTime { date: d, time: t, timezone: zone } ]
+            then filter [ item exists ]

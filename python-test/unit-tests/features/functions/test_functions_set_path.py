@@ -6,7 +6,14 @@
 """set on a nested path unit tests"""
 
 from rosetta_dsl.test.functions.set_path.Inner import Inner
+from rosetta_dsl.test.functions.set_path.Basket import Basket
 from rosetta_dsl.test.functions.set_path.Outer import Outer
+from rosetta_dsl.test.functions.set_path.functions.AddAttributeAfterCopy import (
+    AddAttributeAfterCopy,
+)
+from rosetta_dsl.test.functions.set_path.functions.AddOnlyAfterCopy import (
+    AddOnlyAfterCopy,
+)
 from rosetta_dsl.test.functions.set_path.functions.SetPathOnFreshOutput import (
     SetPathOnFreshOutput,
 )
@@ -70,3 +77,26 @@ def test_add_path_after_copy_with_object_absent():
     assert result.inner.c == 5
     assert result.inner.items == [5]
     assert result.tag == 3
+
+
+def test_add_path_after_copy_of_absent_input():
+    """add creates the object and the list when the copied input is absent"""
+    result = AddPathAfterCopy(before=None, v=5)
+    assert result.inner.items == [5]
+    assert result.inner.c == 5
+
+
+def test_add_attribute_after_copy():
+    """add to an attribute of the output, after a copy of an absent, empty or filled input"""
+    assert AddAttributeAfterCopy(before=None, v=5).numbers == [5]
+    assert AddAttributeAfterCopy(before=Basket(), v=5).numbers == [5]
+    before = Basket(numbers=[1])
+    assert AddAttributeAfterCopy(before=before, v=5).numbers == [1, 5]
+    assert before.numbers == [1]
+
+
+def test_add_path_after_copy_keeps_items():
+    """add keeps the items the copied input has"""
+    before = Outer(inner=Inner(c=1, items=[1]))
+    assert AddOnlyAfterCopy(before=before, v=5).inner.items == [1, 5]
+    assert before.inner.items == [1]

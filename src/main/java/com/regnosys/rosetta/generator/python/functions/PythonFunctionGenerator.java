@@ -280,13 +280,11 @@ public final class PythonFunctionGenerator {
         expressionGenerator.setCurrentFunction(functionFQN);
 
         // Generate the body first, so that the imports it needs are known before it is written.
-        // The aliases a pre-condition uses are assigned before the pre-conditions run; the
-        // others after, so that a failing pre-condition is reported before they are evaluated.
+        // The aliases a pre-condition uses are assigned just before it runs; the others after all
+        // of them, so that a failing pre-condition is reported before they are evaluated.
         List<ShortcutDeclaration> shortcuts = getEffectiveShortcuts(function);
         Set<ShortcutDeclaration> preConditionShortcuts = shortcutsUsedBy(function.getConditions(), shortcuts);
-        String preConditionAliases = generateAliasFromShortcuts(
-                shortcuts.stream().filter(preConditionShortcuts::contains).toList(), expressionGenerator);
-        String conditions = generateConditions(function, expressionGenerator);
+        String conditions = generateConditions(function, shortcuts, expressionGenerator);
         String aliases = generateAliasFromShortcuts(
                 shortcuts.stream().filter(s -> !preConditionShortcuts.contains(s)).toList(), expressionGenerator);
         boolean isCodeImplementation = isCodeImplementation(function);
@@ -326,7 +324,6 @@ public final class PythonFunctionGenerator {
             writer.appendLine("");
         }
 
-        writer.appendBlock(preConditionAliases);
         writer.appendBlock(conditions);
         writer.appendBlock(aliases);
         if (isCodeImplementation && !isDispatcher) {
@@ -620,25 +617,44 @@ public final class PythonFunctionGenerator {
         
     }
 
-    private String generateConditions(Function function, PythonExpressionGenerator expressionGenerator) {
+    /**
+     * Writes the pre-conditions and the aliases they use. An alias is assigned just before the first
+     * pre-condition that uses it, after the earlier pre-conditions have run, since one of them may
+     * check what the alias needs. Pre-conditions that need no further alias run together.
+     */
+    private String generateConditions(Function function, List<ShortcutDeclaration> shortcuts,
+        PythonExpressionGenerator expressionGenerator) {
         PythonCodeWriter writer = new PythonCodeWriter();
-        PythonCodeWriter conditionsWriter = new PythonCodeWriter();
-        boolean hasConditions = !function.getConditions().isEmpty();
-        if (hasConditions) {
+        List<Condition> conditions = function.getConditions();
+        Set<ShortcutDeclaration> assigned = new HashSet<>();
+        int start = 0;
+        while (start < conditions.size()) {
+            Set<ShortcutDeclaration> used = shortcutsUsedBy(conditions.subList(start, start + 1), shortcuts);
+            writer.appendBlock(generateAliasFromShortcuts(
+                    shortcuts.stream().filter(s -> used.contains(s) && assigned.add(s)).toList(), expressionGenerator));
+            int end = start + 1;
+            while (end < conditions.size()
+                    && assigned.containsAll(shortcutsUsedBy(conditions.subList(end, end + 1), shortcuts))) {
+                end++;
+            }
             writer.appendLine("_pre_registry = {}");
-            conditionsWriter.appendLine("# conditions");
-            conditionsWriter.appendBlock(
-                    expressionGenerator.generateFunctionConditions(function.getConditions(), "_pre_registry"));
-            conditionsWriter.appendLine("# Execute all registered conditions");
-            conditionsWriter.appendLine("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
-            conditionsWriter.appendLine("");
-        } else {
-            conditionsWriter.appendLine("");
+            if (start == 0 && !function.getPostConditions().isEmpty()) {
+                writer.appendLine("_post_registry = {}");
+            }
+            writer.appendLine("# conditions");
+            writer.appendBlock(expressionGenerator.generateFunctionConditions(
+                    conditions.subList(start, end), "_pre_registry", start));
+            writer.appendLine("# Execute all registered conditions");
+            writer.appendLine("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
+            writer.appendLine("");
+            start = end;
         }
-        if (!function.getPostConditions().isEmpty()) {
-            writer.appendLine("_post_registry = {}");
+        if (conditions.isEmpty()) {
+            if (!function.getPostConditions().isEmpty()) {
+                writer.appendLine("_post_registry = {}");
+            }
+            writer.appendLine("");
         }
-        writer.appendBlock(conditionsWriter.toString());
         return writer.toString();
     }
 
@@ -647,7 +663,7 @@ public final class PythonFunctionGenerator {
             PythonCodeWriter writer = new PythonCodeWriter();
             writer.appendLine("# post-conditions");
             writer.appendBlock(
-                    expressionGenerator.generateFunctionConditions(function.getPostConditions(), "_post_registry"));
+                    expressionGenerator.generateFunctionConditions(function.getPostConditions(), "_post_registry", 0));
             writer.appendLine("# Execute all registered post-conditions");
             writer.appendLine("rune_execute_local_conditions(_post_registry, 'Post-condition')");
             return writer.toString();
@@ -896,7 +912,13 @@ public final class PythonFunctionGenerator {
             if (operation.getPath() != null && !scope.isInitialized(target)) {
                 // The preamble creates the list only for a new output. After a whole-object set,
                 // the list may be absent; add creates it, as Java's builders do.
-                writer.appendLine("if " + target + " is None:");
+                // The list is read with rune_resolve_attr, because an ObjectBuilder gives a
+                // placeholder rather than None for an attribute that isn't set.
+                String current = rootName;
+                for (String segment : getSegmentNames(operation.getPath())) {
+                    current = "rune_resolve_attr(" + current + ", \"" + segment + "\")";
+                }
+                writer.appendLine("if " + current + " is None:");
                 writer.indent();
                 writer.appendLine(target + " = rune_cow([])");
                 writer.unindent();

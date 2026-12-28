@@ -123,7 +123,7 @@ public class PythonAsOperationTest {
                     foo as Bar
             """,
             """
-            result = (_x if isinstance(rune_unwrap(_x := (rune_resolve_attr(self, "foo"))), Bar) else None)
+            result = (lambda _x: _x if isinstance(rune_unwrap(_x), Bar) else None)(rune_resolve_attr(self, "foo"))
             """);
     }
 
@@ -179,7 +179,7 @@ public class PythonAsOperationTest {
                     foo as Bar -> inner -> attr
             """,
             """
-            result = rune_resolve_attr(rune_resolve_attr((_x if isinstance(rune_unwrap(_x := (rune_resolve_attr(self, "foo"))), Bar) else None), "inner"), "attr")
+            result = rune_resolve_attr(rune_resolve_attr((lambda _x: _x if isinstance(rune_unwrap(_x), Bar) else None)(rune_resolve_attr(self, "foo")), "inner"), "attr")
             """);
     }
 
@@ -323,7 +323,7 @@ public class PythonAsOperationTest {
                         as Bar -> barAttr
             """,
             """
-            rune_resolve_attr((_x if isinstance(rune_unwrap(_x := (if_cond_fn(True, _then_fn0, _else_fn0))), Bar) else None), "barAttr")
+            rune_resolve_attr((lambda _x: _x if isinstance(rune_unwrap(_x), Bar) else None)(if_cond_fn(True, _then_fn0, _else_fn0)), "barAttr")
             """);
     }
 

@@ -38,6 +38,7 @@ import com.regnosys.rosetta.rosetta.expression.FlattenOperation;
 import com.regnosys.rosetta.rosetta.expression.InlineFunction;
 import com.regnosys.rosetta.rosetta.expression.LastOperation;
 import com.regnosys.rosetta.rosetta.expression.ListLiteral;
+import com.regnosys.rosetta.rosetta.expression.LogicalOperation;
 import com.regnosys.rosetta.rosetta.expression.MapOperation;
 import com.regnosys.rosetta.rosetta.expression.MaxOperation;
 import com.regnosys.rosetta.rosetta.expression.MinOperation;
@@ -53,8 +54,10 @@ import com.regnosys.rosetta.rosetta.expression.RosettaBinaryOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaBooleanLiteral;
 import com.regnosys.rosetta.rosetta.expression.RosettaConditionalExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaConstructorExpression;
+import com.regnosys.rosetta.rosetta.expression.RosettaContainsExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaCountOperation;
 import com.regnosys.rosetta.rosetta.expression.RosettaDeepFeatureCall;
+import com.regnosys.rosetta.rosetta.expression.RosettaDisjointExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaExistsExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaFeatureCall;
@@ -115,14 +118,24 @@ public final class PythonExpressionGenerator {
 
     /**
      * Gives the timezone named by {@code _timezone}, in the forms Java's {@code ZoneId.of} accepts:
-     * an offset such as {@code +02:00}, optionally after UTC, GMT or UT, or a region such as
-     * {@code Europe/Paris}. An unknown name is an error.
+     * an offset of up to 18 hours such as {@code +02:00}, optionally after UTC, GMT or UT, or a
+     * region such as {@code Europe/Paris}. An unknown name is an error. It has no assignment
+     * expression, which Python doesn't allow in the iterable of a comprehension.
      */
     private static final String PYTHON_TIMEZONE =
-            "(_datetime.timezone(int(_m[1] + \"1\") * _datetime.timedelta("
-                    + "hours=int(_m[2]), minutes=int(_m[3] or 0), seconds=int(_m[4] or 0))) "
-                    + "if (_m := _re.fullmatch(r\"(?:UTC|GMT|UT)?([+-])(\\d\\d?)(?:(?<=\\d\\d):?(\\d\\d)(?::?(\\d\\d))?)?\", _timezone)) "
-                    + "else _datetime.timezone.utc if _timezone in (\"Z\", \"UT\") else _zoneinfo.ZoneInfo(_timezone))";
+            "(lambda _m: _datetime.timezone(int(_m[1] + \"1\") * _datetime.timedelta("
+                    + "hours=int(_m[2]), minutes=int(_m[4] or 0), seconds=int(_m[5] or 0))) if _m "
+                    + "else _datetime.timezone.utc if _timezone in (\"Z\", \"UT\") else _zoneinfo.ZoneInfo(_timezone))("
+                    + "_re.fullmatch(r\"(?:UTC|GMT|UT)?([+-])(?!18[:0]*[1-9])(0\\d|1[0-8]|\\d)"
+                    + "(?:(?<=\\d\\d)(:?)([0-5]\\d)(?:\\3([0-5]\\d))?)?\", _timezone))";
+
+    /**
+     * Moves a local time that daylight saving skips forward by the length of the gap, as Java's
+     * {@code ZonedDateTime.of} does. In a gap, the offset after it is larger than the one before.
+     */
+    private static final String PYTHON_SKIP_GAP =
+            "(lambda _zoned: _zoned + max(_zoned.replace(fold=1).utcoffset() - _zoned.utcoffset(), "
+                    + "_datetime.timedelta(0)))";
 
     /**
      * Result of an expression generation.
@@ -462,7 +475,7 @@ public final class PythonExpressionGenerator {
         if (isMulti) {
             return "[_x for _x in (" + arg + " or []) if isinstance(rune_unwrap(_x), " + targetTypeName + ")]";
         }
-        return "(_x if isinstance(rune_unwrap(_x := (" + arg + ")), " + targetTypeName + ") else None)";
+        return "(lambda _x: _x if isinstance(rune_unwrap(_x), " + targetTypeName + ") else None)(" + arg + ")";
     }
 
     private List<String> findChoiceOptionPath(RChoiceType choiceType, ChoiceOption targetOption) {
@@ -525,12 +538,12 @@ public final class PythonExpressionGenerator {
                     .map(arg -> generateExpression(arg, scope))
                     .collect(Collectors.joining(", ")) + "]";
         }
+        // Whether an element is a list is checked when the code runs: an element that can be a
+        // list, such as a conditional with one branch of each kind, can also be a single value.
         String parts = elements.stream()
-                .map(arg -> cardinalityProvider.isMulti(arg)
-                        ? "*(" + generateExpression(arg, scope) + " or [])"
-                        : generateExpression(arg, scope))
+                .map(arg -> generateExpression(arg, scope))
                 .collect(Collectors.joining(", "));
-        return "[_rune_item for _rune_item in (" + parts + ",) if _rune_item is not None]";
+        return "[_rune_item for _rune_item in rune_flatten_list([" + parts + "]) if _rune_item is not None]";
     }
 
     private static boolean isRecordConstructor(RosettaConstructorExpression expr) {
@@ -619,9 +632,6 @@ public final class PythonExpressionGenerator {
         String param = funcParams.isEmpty() ? "item" : funcParams;
 
         PythonExpressionScope subScope = closureScope(scope, funcExpr, param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
 
         String body = generateExpression(funcExpr.getBody(), subScope);
         String lambdaFunction = (funcParams.isEmpty()) ? "(lambda item: " + body + ")"
@@ -685,9 +695,6 @@ public final class PythonExpressionGenerator {
         String itemParam = func.getParameters().size() < 2 ? "b" : func.getParameters().get(1).getName();
 
         PythonExpressionScope subScope = closureScope(scope.withClosureParameter(accParam), func, itemParam);
-        if (!func.getParameters().isEmpty()) {
-            subScope = subScope.withShadow(func.getParameters().get(0), accParam);
-        }
         String body = generateExpression(func.getBody(), subScope);
 
         return "functools.reduce(lambda " + accParam + ", " + itemParam + ": " + body + ", " + argument + ")";
@@ -785,9 +792,6 @@ public final class PythonExpressionGenerator {
                 : expr.getFunction().getParameters().get(0).getName();
 
         PythonExpressionScope subScope = closureScope(scope, expr.getFunction(), param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
 
         String filterExpression = generateExpression(expr.getFunction().getBody(), subScope);
         if (!cardinalityProvider.isMulti(expr.getArgument())) {
@@ -804,9 +808,6 @@ public final class PythonExpressionGenerator {
         String argument = generateExpression(expr.getArgument(), scope);
 
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
 
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         if (!cardinalityProvider.isMulti(expr.getArgument())) {
@@ -828,7 +829,7 @@ public final class PythonExpressionGenerator {
             case "dateTime" -> generateRecord(expr, scope, List.of("date", "time"),
                     "_datetime.datetime.combine(_date, _time)");
             case "zonedDateTime" -> generateRecord(expr, scope, List.of("date", "time", "timezone"),
-                    "_datetime.datetime.combine(_date, _time, " + PYTHON_TIMEZONE + ")");
+                    PYTHON_SKIP_GAP + "(_datetime.datetime.combine(_date, _time, " + PYTHON_TIMEZONE + "))");
             default -> throw new UnsupportedOperationException("Unsupported record type " + recordType.getName());
         };
     }
@@ -930,9 +931,6 @@ public final class PythonExpressionGenerator {
     }
 
     private String generateAttributeReference(Attribute s, PythonExpressionScope scope) {
-        if (scope.shadowedSymbols().containsKey(s)) {
-            return scope.shadowedSymbols().get(s);
-        }
         String receiver = functionInputs.contains(s) ? "self" : scope.receiver();
         return "rune_resolve_attr(" + receiver + ", \"" + s.getName() + "\")";
     }
@@ -1000,6 +998,45 @@ public final class PythonExpressionGenerator {
         return "rune_call_unchecked(" + funcName + ", " + args + ")";
     }
 
+    /**
+     * As in Java ({@code andNullSafe} and {@code orNullSafe}), {@code and} and {@code or} treat an
+     * absent operand as false, and give an absent result only when both operands are absent. The
+     * right operand is not evaluated when the left one decides the result.
+     */
+    private String generateLogicalOperation(LogicalOperation expr, PythonExpressionScope scope) {
+        String left = generateExpression(expr.getLeft(), scope);
+        String right = generateExpression(expr.getRight(), scope);
+        boolean isAnd = "and".equals(expr.getOperator());
+        String operation = "(" + left + " " + expr.getOperator() + " " + right + ")";
+        if (isNeverAbsent(expr.getLeft()) && isNeverAbsent(expr.getRight())) {
+            return operation;
+        }
+        if (isNeverAbsent(expr)) {
+            return "bool" + operation;
+        }
+        return "(lambda _left: " + (isAnd ? "False if _left is False" : "True if _left")
+                + " else (lambda _right: None if _left is None and _right is None else bool("
+                + (isAnd ? "_left and _right" : "_right") + "))(" + right + "))(" + left + ")";
+    }
+
+    /**
+     * Whether a logical expression always gives true or false, going by the form of the expression.
+     */
+    private static boolean isNeverAbsent(RosettaExpression expr) {
+        if (expr instanceof LogicalOperation logical) {
+            return isNeverAbsent(logical.getLeft()) || isNeverAbsent(logical.getRight());
+        }
+        return expr instanceof ModifiableBinaryOperation
+                || expr instanceof RosettaExistsExpression
+                || expr instanceof RosettaAbsentExpression
+                || expr instanceof RosettaOnlyExistsExpression
+                || expr instanceof RosettaContainsExpression
+                || expr instanceof RosettaDisjointExpression
+                || expr instanceof OneOfOperation
+                || expr instanceof ChoiceOperation
+                || expr instanceof RosettaBooleanLiteral;
+    }
+
     private String generateBinaryExpression(RosettaBinaryOperation expr, PythonExpressionScope scope) {
 
         if (expr instanceof ModifiableBinaryOperation mod) {
@@ -1039,6 +1076,8 @@ public final class PythonExpressionGenerator {
             return "(lambda _left, _right: None if _left is None or _right is None else _left "
                     + expr.getOperator() + " _right)(" + generateExpression(expr.getLeft(), scope) + ", "
                     + generateExpression(expr.getRight(), scope) + ")";
+        } else if (expr instanceof LogicalOperation logical) {
+            return generateLogicalOperation(logical, scope);
         } else {
             return switch (expr.getOperator()) {
                 case "=" -> "(" + generateExpression(expr.getLeft(), scope) + " == "
@@ -1076,9 +1115,15 @@ public final class PythonExpressionGenerator {
         return result.toString();
     }
 
-    public String generateFunctionConditions(List<Condition> conditions, String conditionType) {
+    /**
+     * Generates the given conditions of a function.
+     *
+     * @param firstIndex the number of the function's conditions already generated, which keeps the
+     *                   generated names unique
+     */
+    public String generateFunctionConditions(List<Condition> conditions, String conditionType, int firstIndex) {
 
-        int nConditions = 0;
+        int nConditions = firstIndex;
         StringBuilder result = new StringBuilder();
         for (Condition cond : conditions) {
             result.append(generateFunctionConditionBoilerPlate(cond, nConditions, conditionType));
@@ -1339,9 +1384,6 @@ public final class PythonExpressionGenerator {
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "(lambda items: max((x for x in (items or []) if x is not None), key=lambda " + param + ": " + funcBody + ", default=None) if items is not None else None)(" + argument + ")";
     }
@@ -1354,9 +1396,6 @@ public final class PythonExpressionGenerator {
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "(lambda items: min((x for x in (items or []) if x is not None), key=lambda " + param + ": " + funcBody + ", default=None) if items is not None else None)(" + argument + ")";
     }
@@ -1371,20 +1410,19 @@ public final class PythonExpressionGenerator {
         }
         String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
-        if (expr.getArgument() instanceof RosettaSymbolReference ref) {
-            subScope = subScope.withShadow(ref.getSymbol(), param);
-        }
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "(lambda items: rune_sorted(items, key=lambda " + param + ": " + funcBody + ", skip_none=True) if items is not None else None)(" + argument + ")";
     }
     private String generateDistinctOperation(DistinctOperation distinct, PythonExpressionScope scope) {
         String arg = generateExpression(distinct.getArgument(), scope);
         // As in Java, the result is a list that keeps the first of each equal item, in order. The
-        // items are compared with ==, since objects are not hashable, and without their
-        // copy-on-write proxies.
-        return "(lambda items: (lambda _items, _values: [_item for _i, _item in enumerate(_items) "
-                + "if _values[_i] not in _values[:_i]])("
-                + "[x for x in items if x is not None], [rune_unwrap(x) for x in items if x is not None]) "
+        // items are compared without their copy-on-write proxies. Objects are not hashable, so a
+        // list that has any is compared with ==, which takes longer for a long list.
+        return "(lambda items: (lambda _items, _values, _seen: [_item for _item, _value in zip(_items, _values) "
+                + "if _value not in _seen and not _seen.add(_value)] "
+                + "if all(_value.__hash__ for _value in _values) "
+                + "else [_item for _i, _item in enumerate(_items) if _values[_i] not in _values[:_i]])("
+                + "[x for x in items if x is not None], [rune_unwrap(x) for x in items if x is not None], _builtins.set()) "
                 + "if items is not None else None)(" + arg + ")";
     }
 

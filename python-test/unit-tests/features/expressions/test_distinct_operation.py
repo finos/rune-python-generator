@@ -4,6 +4,7 @@
 #
 
 '''distinct keeps the first of each equal item in the original order, as in Java (#387)'''
+import time
 from decimal import Decimal
 
 import pytest
@@ -76,3 +77,11 @@ def test_type_condition():
     UniqueIdentifiers(identifiers=identifiers('a', 'b', 'a')).validate_model()
     with pytest.raises(ConditionViolationError):
         UniqueIdentifiers(identifiers=identifiers('a', 'a')).validate_model()
+
+
+def test_long_list():
+    '''the time for a list of simple values grows with its length, not its square'''
+    names = [str(i) for i in range(50000)]
+    start = time.perf_counter()
+    assert len(SetDistinctNames(names + names)) == 50000
+    assert time.perf_counter() - start < 5

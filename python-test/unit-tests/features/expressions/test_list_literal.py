@@ -6,6 +6,12 @@
 """List literal unit tests: an element that is a list contributes its items"""
 
 from rosetta_dsl.test.expressions.list_literal.Item import Item
+from rosetta_dsl.test.expressions.list_literal.Named import Named
+from rosetta_dsl.test.expressions.list_literal.NamedOrNumbered import NamedOrNumbered
+from rosetta_dsl.test.expressions.list_literal.Numbered import Numbered
+from rosetta_dsl.test.expressions.list_literal.functions.BranchAndItem import BranchAndItem
+from rosetta_dsl.test.expressions.list_literal.functions.NarrowedItems import NarrowedItems
+from rosetta_dsl.test.expressions.list_literal.functions.TextBranchAndItem import TextBranchAndItem
 from rosetta_dsl.test.expressions.list_literal.functions.ListAndItem import (
     ListAndItem,
 )
@@ -97,3 +103,26 @@ def test_absent_item_and_item():
 def test_count_absent_item_and_item():
     """count does not include an absent single element"""
     assert CountOptionalItemAndItem(a=None, x=3) == 1
+
+
+def test_branch_that_is_a_list_or_an_item():
+    """an element that is a list in one branch and a single value in the other"""
+    assert BranchAndItem(True, [1, 2], 3) == [1, 2, 9]
+    assert BranchAndItem(False, [1, 2], 3) == [3, 9]
+    assert BranchAndItem(False, [1, 2], 0) == [0, 9]
+    assert BranchAndItem(False, [1, 2], None) == [9]
+    assert BranchAndItem(True, None, 3) == [9]
+
+
+def test_text_branch_is_not_split():
+    """a single text value is one item"""
+    assert TextBranchAndItem(False, ["a"], "xy") == ["xy", "z"]
+    assert TextBranchAndItem(True, ["ab", "c"], "xy") == ["ab", "c", "z"]
+
+
+def test_narrowed_items():
+    """an element can use as; one that doesn't match adds nothing"""
+    named = NamedOrNumbered(Named=Named(name="a"))
+    numbered = NamedOrNumbered(Numbered=Numbered(number=1))
+    assert NarrowedItems(named, numbered) == [Named(name="a")]
+    assert NarrowedItems(numbered, numbered) in (None, [])

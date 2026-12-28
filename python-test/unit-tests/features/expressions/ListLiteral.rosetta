@@ -85,3 +85,39 @@ func CountOptionalItemAndItem:
     output:
         result int (1..1)
     set result: [a, x] count
+
+func BranchAndItem: <"One branch gives a list and the other a single value.">
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: [(if takeList then xs else x), 9]
+
+func TextBranchAndItem:
+    inputs:
+        takeList boolean (1..1)
+        xs string (0..*)
+        x string (0..1)
+    output:
+        result string (0..*)
+    set result: [(if takeList then xs else x), "z"]
+
+type Named:
+    name string (1..1)
+
+type Numbered:
+    number int (1..1)
+
+choice NamedOrNumbered:
+    Named
+    Numbered
+
+func NarrowedItems: <"as inside a list literal.">
+    inputs:
+        a NamedOrNumbered (1..1)
+        b NamedOrNumbered (1..1)
+    output:
+        result Named (0..*)
+    set result: [a as Named, b as Named]

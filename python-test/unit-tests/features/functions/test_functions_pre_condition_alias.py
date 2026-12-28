@@ -5,8 +5,13 @@
 
 """pre-conditions that use an alias unit tests"""
 
+from decimal import Decimal
+
 import pytest
 from rune.runtime.conditions import ConditionViolationError
+from rosetta_dsl.test.functions.pre_condition_alias.functions.PreConditionGuardsAlias import (
+    PreConditionGuardsAlias,
+)
 from rosetta_dsl.test.functions.pre_condition_alias.functions.PreConditionAliasExists import (
     PreConditionAliasExists,
 )
@@ -75,3 +80,18 @@ def test_pre_condition_that_is_only_an_alias():
 def test_pre_condition_without_alias():
     """a pre-condition that writes the expression out, as a control"""
     assert PreConditionInlined(a=2) == 4
+
+
+def test_pre_condition_runs_before_alias_of_a_later_one():
+    """a pre-condition is checked before an alias that only a later one uses is evaluated"""
+    with pytest.raises(ConditionViolationError, match="NotZero"):
+        PreConditionGuardsAlias(x=0)
+
+
+def test_later_pre_conditions_use_the_alias():
+    """every pre-condition is checked"""
+    assert PreConditionGuardsAlias(x=1) == 1
+    with pytest.raises(ConditionViolationError, match="SmallReciprocal"):
+        PreConditionGuardsAlias(x=Decimal("0.01"))
+    with pytest.raises(ConditionViolationError, match="LargeReciprocal"):
+        PreConditionGuardsAlias(x=-1)

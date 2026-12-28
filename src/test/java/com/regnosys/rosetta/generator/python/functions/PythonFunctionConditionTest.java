@@ -4,6 +4,8 @@
  */
 package com.regnosys.rosetta.generator.python.functions;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.regnosys.rosetta.generator.python.PythonGeneratorTestUtils;
 import com.regnosys.rosetta.tests.RosettaInjectorProvider;
 import org.eclipse.xtext.testing.InjectWith;
@@ -84,13 +86,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2"),) if _rune_item is not None])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)
@@ -154,13 +156,13 @@ public class PythonFunctionConditionTest {
                 _post_registry = {}
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"), _then_fn1, _else_fn1)
@@ -251,13 +253,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\"),) if _rune_item is not None])
+                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in (rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2"),) if _rune_item is not None])
+                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None])
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)
@@ -312,5 +314,59 @@ public class PythonFunctionConditionTest {
             """;
         testUtils.assertGeneratedContainsExpectedString(
             gf.get("src/com/rosetta/test/model/functions/PreConditionUsingAlias.py").toString(), expected);
+    }
+
+    /**
+     * Test case for an alias that only the second pre-condition uses: it is assigned after the
+     * first one has run, which may check what the alias needs.
+     */
+    @Test
+    public void testPreConditionBeforeAliasOfLaterPreCondition() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            func PreConditionGuardsAlias:
+                inputs:
+                    x number (1..1)
+                output:
+                    result number (1..1)
+                alias reciprocal: 1 / x
+                condition NotZero:
+                    x <> 0
+                condition SmallReciprocal:
+                    reciprocal < 10
+                set result: reciprocal
+            """);
+        String generated = gf.get("src/com/rosetta/test/model/functions/PreConditionGuardsAlias.py").toString();
+        int first = generated.indexOf("def condition_0_NotZero():");
+        int run = generated.indexOf("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
+        int alias = generated.indexOf("reciprocal = ");
+        int second = generated.indexOf("def condition_1_SmallReciprocal():");
+        assertTrue(first >= 0 && first < run && run < alias && alias < second, generated);
+    }
+
+    /**
+     * Test case for and with operands that can be absent: comparisons never are, so they keep the
+     * Python operator.
+     */
+    @Test
+    public void testLogicalOperationWithAbsentOperands() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            func Logical:
+                inputs:
+                    a boolean (0..1)
+                    b boolean (0..1)
+                    n int (1..1)
+                output:
+                    result boolean (0..1)
+                alias both: a and b
+                alias mixed: a and n > 0
+                set result: both or mixed
+            """);
+        String generated = gf.get("src/com/rosetta/test/model/functions/Logical.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated,
+            "both = (lambda _left: False if _left is False else (lambda _right: None if _left is None and _right is None else bool(_left and _right))(rune_resolve_attr(self, \"b\")))(rune_resolve_attr(self, \"a\"))");
+        testUtils.assertGeneratedContainsExpectedString(generated,
+            "mixed = bool(rune_resolve_attr(self, \"a\") and rune_all_elements(rune_resolve_attr(self, \"n\"), \">\", 0))");
     }
 }

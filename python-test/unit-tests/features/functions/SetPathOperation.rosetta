@@ -46,3 +46,26 @@ func AddPathAfterCopy:
     set result: before
     add result -> inner -> items: v
     set result -> inner -> c: v
+
+func AddOnlyAfterCopy:
+    inputs:
+        before Outer (0..1)
+        v int (1..1)
+    output:
+        result Outer (1..1)
+
+    set result: before
+    add result -> inner -> items: v
+
+type Basket:
+    numbers int (0..*)
+
+func AddAttributeAfterCopy:
+    inputs:
+        before Basket (0..1)
+        v int (1..1)
+    output:
+        result Basket (1..1)
+
+    set result: before
+    add result -> numbers: v

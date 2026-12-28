@@ -17,7 +17,9 @@ from rosetta_dsl.test.expressions.record_constructor.functions.MakeDates import 
 from rosetta_dsl.test.expressions.record_constructor.functions.MakeSchedule import MakeSchedule
 from rosetta_dsl.test.expressions.record_constructor.functions.MakeUtc import MakeUtc
 from rosetta_dsl.test.expressions.record_constructor.functions.MakeZoned import MakeZoned
+from rosetta_dsl.test.expressions.record_constructor.functions.MakeZonedDates import MakeZonedDates
 from rosetta_dsl.test.expressions.record_constructor.functions.YearStarts import YearStarts
+from rosetta_dsl.test.expressions.record_constructor.functions.ZonedStarts import ZonedStarts
 
 DAY = date(2027, 1, 15)
 SUMMER_DAY = date(2027, 7, 15)
@@ -56,6 +58,7 @@ def test_zoned_date_time_utc():
     (DAY, '+0530', 330), (DAY, '+02:00:00', 120), (DAY, 'UTC+01:00', 60), (DAY, 'GMT-5', -300),
     (DAY, 'Europe/Paris', 60), (SUMMER_DAY, 'Europe/Paris', 120),
     (DAY, 'CET', 60), (DAY, 'Etc/GMT+5', -300), (DAY, 'America/Port-au-Prince', -300),
+    (DAY, '+18:00', 1080), (DAY, '-18', -1080), (DAY, '+17:59', 1079),
 ])
 def test_zoned_date_time_zones(day, zone, minutes):
     '''every form of timezone that Java's ZoneId.of accepts'''
@@ -64,12 +67,34 @@ def test_zoned_date_time_zones(day, zone, minutes):
     assert result.utcoffset() == timedelta(minutes=minutes)
 
 
-@pytest.mark.parametrize('zone', ['Nowhere/City', 'abc', '+25:00', '+530', ''])
+@pytest.mark.parametrize('zone', [
+    'Nowhere/City', 'abc', '+25:00', '+530', '', '+01:60', '+18:01', '-18:00:01', '+19', '+02:0000'
+])
 def test_unknown_zone_is_an_error(zone):
     '''an unknown timezone is an error, not a value without a timezone'''
     with pytest.raises(Exception) as error:
         MakeZoned(DAY, TIME, zone)
     assert not isinstance(error.value, NameError)
+
+
+@pytest.mark.parametrize('day, expected, hours', [
+    (date(2026, 3, 29), time(3, 30), 2),
+    (date(2026, 10, 25), time(2, 30), 2),
+    (date(2026, 10, 26), time(2, 30), 1),
+])
+def test_daylight_saving_changes(day, expected, hours):
+    '''as in Java, a skipped local time moves forward, and a repeated one is the first'''
+    result = MakeZoned(day, time(2, 30), 'Europe/Paris')
+    assert result.replace(tzinfo=None) == datetime.combine(day, expected)
+    assert result.utcoffset() == timedelta(hours=hours)
+
+
+def test_zoned_date_times_in_a_list():
+    '''a zonedDateTime can be constructed in a list literal and in a closure'''
+    paris = MakeZoned(DAY, TIME, 'Europe/Paris')
+    assert MakeZonedDates(DAY, TIME, 'Europe/Paris') == [paris, MakeUtc(DAY, TIME)]
+    assert MakeZonedDates(DAY, TIME, None) == [MakeUtc(DAY, TIME)]
+    assert ZonedStarts([DAY], TIME, 'Europe/Paris') == [paris]
 
 
 def test_absent_part_gives_an_absent_result():

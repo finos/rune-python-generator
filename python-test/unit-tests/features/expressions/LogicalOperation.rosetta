@@ -1,0 +1,59 @@
+namespace rosetta_dsl.test.expressions.logical_operation : <"and and or treat an absent operand as false.">
+
+type FlagFirst:
+    flag boolean (0..1)
+    n int (1..1)
+    condition Check:
+        flag and n > 0
+
+type FlagLast:
+    flag boolean (0..1)
+    n int (1..1)
+    condition Check:
+        n > 0 and flag
+
+type EitherFlag:
+    a boolean (0..1)
+    b boolean (0..1)
+    condition Check:
+        a or b
+
+func And:
+    inputs:
+        a boolean (0..1)
+        b boolean (0..1)
+    output:
+        result boolean (0..1)
+    set result: a and b
+
+func Or:
+    inputs:
+        a boolean (0..1)
+        b boolean (0..1)
+    output:
+        result boolean (0..1)
+    set result: a or b
+
+func AndComparison:
+    inputs:
+        a boolean (0..1)
+        n int (1..1)
+    output:
+        result boolean (0..1)
+    set result: a and n > 0
+
+func OrComparison:
+    inputs:
+        a boolean (0..1)
+        n int (1..1)
+    output:
+        result boolean (0..1)
+    set result: n > 0 or a
+
+func AndInClosure:
+    inputs:
+        flags boolean (0..*)
+        b boolean (0..1)
+    output:
+        result boolean (0..*)
+    set result: flags extract f [ f and b ]

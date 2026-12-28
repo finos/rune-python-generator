@@ -106,10 +106,11 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/FilterQuantity.py").toString();
-        // Check core logic separately to maintain robustness
+        // Check core logic separately to maintain robustness. As in Java, quantities inside the
+        // filter is the whole input, not the item.
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "filteredQuantities = rune_cow([])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rune_add_to_list(filteredQuantities, rune_filter(rune_resolve_attr(self, \"quantities\"), lambda item: (lambda _items, _value: _value is not None and len(_items) > 0 and all(rune_all_elements(_item, \"=\", _value) for _item in _items))([_item for _item in rune_flatten_list(rune_resolve_attr(item, \"unit\")) if _item is not None], rune_resolve_attr(self, \"unit\")))");
+                "rune_add_to_list(filteredQuantities, rune_filter(rune_resolve_attr(self, \"quantities\"), lambda item: (lambda _items, _value: _value is not None and len(_items) > 0 and all(rune_all_elements(_item, \"=\", _value) for _item in _items))([_item for _item in rune_flatten_list(rune_resolve_attr(rune_resolve_attr(self, \"quantities\"), \"unit\")) if _item is not None], rune_resolve_attr(self, \"unit\")))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return filteredQuantities");
     }
 

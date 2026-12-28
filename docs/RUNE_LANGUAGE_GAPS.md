@@ -136,7 +136,7 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | Feature | Handled | Description |
 | :--- | :---: | :--- |
 | **ArithmeticOperation** | ✅ | Binary arithmetic (+, -, *, /) over two expressions. |
-| **AsOperation** | ✅ | The `as` operator (Rune DSL v10). Choice narrowing emits `rune_resolve_attr(arg, "OptionName")` (or `rune_resolve_attr_values(arg, "OptionName")` for multi-valued arguments); data type narrowing emits an `isinstance` check via the walrus operator, returning the narrowed value or `None` (or a filtered list comprehension for multi-valued arguments). |
+| **AsOperation** | ✅ | The `as` operator (Rune DSL v10). Choice narrowing emits `rune_resolve_attr(arg, "OptionName")` (or `rune_resolve_attr_values(arg, "OptionName")` for multi-valued arguments); data type narrowing emits an `isinstance` check, returning the narrowed value or `None` (or a filtered list comprehension for multi-valued arguments). |
 | **AsKeyOperation** | ✅ | Emits `Reference(arg)` (or a list comprehension for multi-valued arguments). The DSL restricts `as-key` to attributes annotated with `[metadata reference]`, and the operand is always a keyed complex type (`[metadata key]`) — never a bare primitive. `Reference(obj)` calls `get_or_create_key()` on the live object, which is the correct runtime behaviour. `as-key` is purely assignment-side syntax (store by reference, not by value); the operand is always already in scope, so no graph-walking is needed. |
 | **ChoiceOperation** | ✅ | Handled within type conditions (via `rune_check_one_of`). |
 | **ComparisonOperation** | ✅ | Binary comparisons (e.g., <, <=, >, >=). |
@@ -148,8 +148,8 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | **FlattenOperation** | ✅ | Unary list operation flattening nested collections. Filters nulls and handles `COWList`. |
 | **JoinOperation** | ✅ | Binary operation joining strings (via `str.join`). |
 | **LastOperation** | ✅ | Returns the last non-null element. Returns `None` for empty or null inputs. |
-| **ListLiteral** | ✅ | Literal list (e.g., `[1, 2, 3]`). An empty `ListLiteral` (the `empty` keyword) generates `None` to represent an absent optional value. |
-| **LogicalOperation** | ✅ | Binary logical operations (`and`, `or`). |
+| **ListLiteral** | ✅ | Literal list (e.g., `[1, 2, 3]`). An empty `ListLiteral` (the `empty` keyword) generates `None` to represent an absent optional value. An element that is a list contributes its items, and an absent element contributes nothing. |
+| **LogicalOperation** | ✅ | Binary logical operations (`and`, `or`). As in Java, an absent operand counts as false, and the result is absent only when both operands are. |
 | **MapOperation** | ✅ | Projection or mapping of values (via `extract` keyword). Supported for both explicit and implicit parameters. |
 | **MaxOperation** | ✅ | Aggregation with null-filtering. Propagates `None` if input is `None`. |
 | **MinOperation** | ✅ | Aggregation with null-filtering. Propagates `None` if input is `None`. |
