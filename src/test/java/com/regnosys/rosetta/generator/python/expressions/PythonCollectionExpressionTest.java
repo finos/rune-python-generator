@@ -401,6 +401,8 @@ public class PythonCollectionExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "aValue: Annotated[list[A | None], A.serializer(), A.validator()] = Field(..., description='Test A type aValue', min_length=1)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "def condition_0_TestCond(self):");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+                "[_item for _i, _item in enumerate(_items) if _values[_i] not in _values[:_i]]");
 
         // Targeted assertions for A class
         testUtils.assertGeneratedContainsExpectedString(generatedPython,

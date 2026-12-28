@@ -141,7 +141,7 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | **ChoiceOperation** | ✅ | Handled within type conditions (via `rune_check_one_of`). |
 | **ComparisonOperation** | ✅ | Binary comparisons (e.g., <, <=, >, >=). |
 | **DefaultOperation** | ✅ | Binary fallback (use right when left is missing/empty). |
-| **DistinctOperation** | ✅ | Unary list operation removing duplicates. Filters nulls and propagates `None`. |
+| **DistinctOperation** | ✅ | Unary list operation removing duplicates. Returns a list that keeps the first of each equal item, in order. Filters nulls and propagates `None`. |
 | **EqualityOperation** | ✅ | Binary equality/inequality (==, !=). Supports `any` and `all` cardinality modifiers for list operands. |
 | **FilterOperation** | ✅ | Filter elements from a list. Supported for both explicit and implicit closure parameters. |
 | **FirstOperation** | ✅ | Returns the first non-null element. Returns `None` for empty or null inputs. |

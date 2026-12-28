@@ -1379,7 +1379,13 @@ public final class PythonExpressionGenerator {
     }
     private String generateDistinctOperation(DistinctOperation distinct, PythonExpressionScope scope) {
         String arg = generateExpression(distinct.getArgument(), scope);
-        return "(lambda items: set(x for x in (items or []) if x is not None) if items is not None else None)(" + arg + ")";
+        // As in Java, the result is a list that keeps the first of each equal item, in order. The
+        // items are compared with ==, since objects are not hashable, and without their
+        // copy-on-write proxies.
+        return "(lambda items: (lambda _items, _values: [_item for _i, _item in enumerate(_items) "
+                + "if _values[_i] not in _values[:_i]])("
+                + "[x for x in items if x is not None], [rune_unwrap(x) for x in items if x is not None]) "
+                + "if items is not None else None)(" + arg + ")";
     }
 
     private String generateFlattenOperation(FlattenOperation flatten, PythonExpressionScope scope) {
