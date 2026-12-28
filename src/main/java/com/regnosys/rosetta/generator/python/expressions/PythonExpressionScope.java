@@ -4,19 +4,26 @@
  */
 package com.regnosys.rosetta.generator.python.expressions;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import com.regnosys.rosetta.rosetta.RosettaSymbol;
 
 /**
- * Tracks the scope of a Python expression, including the default receiver and shadowed symbols.
+ * Tracks the scope of a Python expression, including the default receiver, shadowed symbols and
+ * the parameters of the enclosing closures.
  * 
  * @param receiver        The default receiver (e.g., "self" or "item").
  * @param shadowedSymbols A map of Rosetta symbols to their Python names in this scope.
+ * @param closureParameters The Python parameters of the enclosing closures, outermost first. Code
+ *                          generated outside the closure, such as a separate function, can't see
+ *                          them unless they are passed to it.
  */
 public record PythonExpressionScope(
     String receiver, 
-    Map<RosettaSymbol, String> shadowedSymbols
+    Map<RosettaSymbol, String> shadowedSymbols,
+    List<String> closureParameters
 ) {
     /**
      * Creates a new scope with the given receiver and no shadowed symbols.
@@ -25,7 +32,7 @@ public record PythonExpressionScope(
      * @return A new scope.
      */
     public static PythonExpressionScope of(String receiver) {
-        return new PythonExpressionScope(receiver, Map.of());
+        return new PythonExpressionScope(receiver, Map.of(), List.of());
     }
 
     /**
@@ -35,7 +42,7 @@ public record PythonExpressionScope(
      * @return A new scope.
      */
     public PythonExpressionScope withReceiver(String newReceiver) {
-        return new PythonExpressionScope(newReceiver, shadowedSymbols);
+        return new PythonExpressionScope(newReceiver, shadowedSymbols, closureParameters);
     }
 
     /**
@@ -48,6 +55,28 @@ public record PythonExpressionScope(
     public PythonExpressionScope withShadow(RosettaSymbol symbol, String pythonName) {
         Map<RosettaSymbol, String> newShadowed = new HashMap<>(shadowedSymbols);
         newShadowed.put(symbol, pythonName);
-        return new PythonExpressionScope(receiver, Map.copyOf(newShadowed));
+        return new PythonExpressionScope(receiver, Map.copyOf(newShadowed), closureParameters);
+    }
+
+    /**
+     * Creates a new scope inside a closure with the given parameter.
+     * 
+     * @param parameter The Python name of the closure's parameter.
+     * @return A new scope.
+     */
+    public PythonExpressionScope withClosureParameter(String parameter) {
+        if (closureParameters.contains(parameter)) {
+            return this;
+        }
+        List<String> parameters = new ArrayList<>(closureParameters);
+        parameters.add(parameter);
+        return new PythonExpressionScope(receiver, shadowedSymbols, List.copyOf(parameters));
+    }
+
+    /**
+     * @return true if the expression is inside a closure
+     */
+    public boolean isInClosure() {
+        return !closureParameters.isEmpty();
     }
 }

@@ -472,9 +472,9 @@ public final class PythonExpressionGenerator {
     }
 
     private String generateConditionalExpression(RosettaConditionalExpression expr, PythonExpressionScope scope) {
-        if (!"self".equals(scope.receiver())) {
-            // Inside a lambda (map/extract/filter): inline lambdas capture the iteration
-            // variable correctly. Pre-hoisted closures would not see it.
+        if (scope.isInClosure()) {
+            // Inline lambdas can use the closure's parameters. Functions written before the
+            // expression would not see them.
             String ifExpr = generateExpression(expr.getIf(), scope);
             String ifThen = generateExpression(expr.getIfthen(), scope);
             String elseThen = generateElse(expr, scope);
@@ -667,7 +667,7 @@ public final class PythonExpressionGenerator {
         String accParam = func.getParameters().isEmpty() ? "a" : func.getParameters().get(0).getName();
         String itemParam = func.getParameters().size() < 2 ? "b" : func.getParameters().get(1).getName();
 
-        PythonExpressionScope subScope = closureScope(scope, func, itemParam);
+        PythonExpressionScope subScope = closureScope(scope.withClosureParameter(accParam), func, itemParam);
         if (!func.getParameters().isEmpty()) {
             subScope = subScope.withShadow(func.getParameters().get(0), accParam);
         }
@@ -758,7 +758,8 @@ public final class PythonExpressionGenerator {
      * a type condition validates.
      */
     private static PythonExpressionScope closureScope(PythonExpressionScope scope, InlineFunction function, String param) {
-        return function.getParameters().isEmpty() ? scope.withReceiver(param) : scope;
+        PythonExpressionScope inner = scope.withClosureParameter(param);
+        return function.getParameters().isEmpty() ? inner.withReceiver(param) : inner;
     }
 
     private String generateFilterOperation(FilterOperation expr, PythonExpressionScope scope) {
@@ -1118,7 +1119,8 @@ public final class PythonExpressionGenerator {
     /**
      * A switch tries its cases in order, as Rune's Java generator does. An absent value gives
      * nothing. A case on a type or on a choice option passes the matched value to its body as
-     * {@code item}, so the body can use that value's attributes directly.
+     * {@code item}, so the body can use that value's attributes directly. The switch is a function
+     * written before the expression, so it is passed the parameters of the enclosing closures.
      */
     private String generateSwitchOperation(SwitchOperation expr, PythonExpressionScope scope) {
         String attr = generateExpression(expr.getArgument(), scope);
@@ -1129,7 +1131,8 @@ public final class PythonExpressionGenerator {
 
         String switchFuncName = "_switch_fn_" + generatedFunctionCounter++;
 
-        writer.appendLine("def " + switchFuncName + "():");
+        String signature = switchFuncName + "(" + String.join(", ", scope.closureParameters()) + ")";
+        writer.appendLine("def " + signature + ":");
         writer.indent();
 
         var cases = expr.getCases();
@@ -1142,7 +1145,8 @@ public final class PythonExpressionGenerator {
                 thenExprDef = generateExpression(expr.getDefault(), scope);
                 writer.appendLine("def " + funcName + "():");
             } else if (narrows) {
-                thenExprDef = generateExpression(currentCase.getExpression(), scope.withReceiver("item"));
+                thenExprDef = generateExpression(currentCase.getExpression(),
+                        scope.withReceiver("item").withClosureParameter("item"));
                 writer.appendLine("def " + funcName + "(item):");
             } else {
                 thenExprDef = generateExpression(currentCase.getExpression(), scope);
@@ -1201,7 +1205,7 @@ public final class PythonExpressionGenerator {
         writer.unindent();
 
         ifCondBlocks.add(writer.toString());
-        return switchFuncName + "()";
+        return signature;
     }
 
     /**

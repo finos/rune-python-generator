@@ -395,4 +395,54 @@ public class PythonConditionalExpressionTest {
                         item = self
                         return rune_check_one_of(item, 'field1', necessity=True)""");
     }
+
+    /**
+     * An if inside a closure with a named parameter is written inline, so that its branches can
+     * use the parameter (#382).
+     */
+    @Test
+    public void testIfInClosureWithNamedParameterIsInline() {
+        String generated = testUtils.generatePythonFromString("""
+                func Call:
+                    inputs:
+                        numbers int (0..*)
+                    output:
+                        result int (0..*)
+                    add result:
+                        numbers extract n [ if n > 5 then n else 0 ]
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "map(lambda n: if_cond_fn(rune_all_elements(n, \">\", 5), lambda: n, lambda: 0), ");
+        testUtils.assertGeneratedDoesNotContain(generated, "def _then_fn");
+    }
+
+    /**
+     * A switch is written as a function outside the closure, so it is passed the parameters of
+     * every enclosing closure (#383).
+     */
+    @Test
+    public void testSwitchInClosureIsPassedTheClosureParameters() {
+        String generated = testUtils.generatePythonFromString("""
+                type Group:
+                    numbers int (0..*)
+
+                func Call:
+                    inputs:
+                        groups Group (0..*)
+                    output:
+                        result int (0..*)
+                    add result:
+                        groups
+                            extract g [
+                                g -> numbers extract n [
+                                    n switch
+                                        1 then g -> numbers count,
+                                        default n
+                                ]
+                            ]
+                            then flatten
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated, "def _switch_fn_0(g, n):");
+        testUtils.assertGeneratedContainsExpectedString(generated, "lambda n: _switch_fn_0(g, n)");
+    }
 }
