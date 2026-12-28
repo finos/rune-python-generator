@@ -171,7 +171,10 @@ public final class PythonFunctionGenerator {
         }
 
         // Also collect types from nested assign paths (used in ObjectBuilder initialization preamble)
-        for (Operation operation : function.getOperations()) {
+        List<Operation> operations = withDispatchCases(function).stream()
+                .flatMap(f -> f.getOperations().stream())
+                .toList();
+        for (Operation operation : operations) {
             if (operation.getPath() != null) {
                 Segment segment = operation.getPath();
                 while (segment != null) {
@@ -583,27 +586,34 @@ public final class PythonFunctionGenerator {
              namedRoots.add((RosettaNamed) output.getTypeCall().getType());
         }
 
-        // Dispatching enums
-        if (function instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch spec) {
-            if (spec.getValue() != null && spec.getValue().getEnumeration() != null) {
+        for (Function body : withDispatchCases(function)) {
+            // Dispatching enums
+            if (body instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch spec
+                    && spec.getValue() != null && spec.getValue().getEnumeration() != null) {
                 namedRoots.add(spec.getValue().getEnumeration());
             }
-        }
-        if (rosettaFunctionExtensions.handleAsEnumFunction(function)) {
-            rosettaFunctionExtensions.getDispatchingFunctions(function).forEach(spec -> {
-                if (spec.getValue() != null && spec.getValue().getEnumeration() != null) {
-                    namedRoots.add(spec.getValue().getEnumeration());
-                }
-            });
-        }
 
-        // Expressions
-        function.getShortcuts().forEach(s -> expressionRoots.add(s.getExpression()));
-        function.getOperations().forEach(o -> expressionRoots.add(o.getExpression()));
-        function.getConditions().forEach(c -> expressionRoots.add(c.getExpression()));
-        function.getPostConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+            // Expressions
+            body.getShortcuts().forEach(s -> expressionRoots.add(s.getExpression()));
+            body.getOperations().forEach(o -> expressionRoots.add(o.getExpression()));
+            body.getConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+            body.getPostConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+        }
 
         return new DependencySet(namedRoots, expressionRoots);
+    }
+
+    /**
+     * The function and, for a dispatcher, its cases. The cases are generated in the dispatcher's
+     * module, so what they refer to is a dependency of the dispatcher.
+     */
+    private List<Function> withDispatchCases(Function function) {
+        List<Function> functions = new ArrayList<>();
+        functions.add(function);
+        if (rosettaFunctionExtensions.handleAsEnumFunction(function)) {
+            functions.addAll(getSortedSpecializations(function));
+        }
+        return functions;
     }
 
     private record DependencySet(List<RosettaNamed> namedRoots, List<RosettaExpression> expressionRoots) {
