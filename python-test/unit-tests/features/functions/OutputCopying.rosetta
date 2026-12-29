@@ -1,0 +1,540 @@
+namespace rosetta_dsl.test.functions.output_copying : <"generate Python unit tests from Rosetta.">
+
+// The functions named <source><change> set the output from a source and then change it.
+// The test runs every combination, so add a new source or change for all of them.
+
+type Items:
+    name string (0..1)
+    items int (0..*)
+    child Items (0..1)
+
+type Package:
+    main Items (0..1)
+    same Items (0..1)
+    others Items (0..*)
+    numbers int (0..*)
+    size int (0..1)
+
+func PassThrough:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+
+// The output is set from an input
+func InputSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+    set result -> size: 9
+
+func InputAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+    add result -> numbers: 9
+
+func InputSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+    set result -> main -> name: "new"
+
+func InputAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+    add result -> main -> items: 9
+
+func InputAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: before
+    add result -> main -> child -> items: 9
+
+// The output is set from a constructor
+func ConstructorSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: before -> main,
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    set result -> size: 9
+
+func ConstructorAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: before -> main,
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> numbers: 9
+
+func ConstructorSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: before -> main,
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    set result -> main -> name: "new"
+
+func ConstructorAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: before -> main,
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> main -> items: 9
+
+func ConstructorAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: before -> main,
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> main -> child -> items: 9
+
+// The output is set from a constructor inside a constructor
+func NestedConstructorSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: Items { name: before -> main -> name, items: before -> main -> items, child: before -> main -> child },
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    set result -> size: 9
+
+func NestedConstructorAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: Items { name: before -> main -> name, items: before -> main -> items, child: before -> main -> child },
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> numbers: 9
+
+func NestedConstructorSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: Items { name: before -> main -> name, items: before -> main -> items, child: before -> main -> child },
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    set result -> main -> name: "new"
+
+func NestedConstructorAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: Items { name: before -> main -> name, items: before -> main -> items, child: before -> main -> child },
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> main -> items: 9
+
+func NestedConstructorAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package {
+        main: Items { name: before -> main -> name, items: before -> main -> items, child: before -> main -> child },
+        same: before -> same,
+        others: before -> others,
+        numbers: before -> numbers,
+        size: before -> size
+    }
+    add result -> main -> child -> items: 9
+
+// The output is set from an alias
+func AliasSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: source
+    set result -> size: 9
+
+func AliasAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: source
+    add result -> numbers: 9
+
+func AliasSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: source
+    set result -> main -> name: "new"
+
+func AliasAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: source
+    add result -> main -> items: 9
+
+func AliasAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: source
+    add result -> main -> child -> items: 9
+
+// The output is set from the result of another function
+func CallSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: PassThrough(before)
+    set result -> size: 9
+
+func CallAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: PassThrough(before)
+    add result -> numbers: 9
+
+func CallSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: PassThrough(before)
+    set result -> main -> name: "new"
+
+func CallAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: PassThrough(before)
+    add result -> main -> items: 9
+
+func CallAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: PassThrough(before)
+    add result -> main -> child -> items: 9
+
+// The output is set from a conditional
+func ConditionalSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then before else Package { ... }
+    set result -> size: 9
+
+func ConditionalAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then before else Package { ... }
+    add result -> numbers: 9
+
+func ConditionalSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then before else Package { ... }
+    set result -> main -> name: "new"
+
+func ConditionalAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then before else Package { ... }
+    add result -> main -> items: 9
+
+func ConditionalAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then before else Package { ... }
+    add result -> main -> child -> items: 9
+
+// The output is set from one attribute at a time
+func AttributesSetTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result -> main: before -> main
+    set result -> same: before -> same
+    set result -> others: before -> others
+    set result -> numbers: before -> numbers
+    set result -> size: before -> size
+    set result -> size: 9
+
+func AttributesAddTop:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result -> main: before -> main
+    set result -> same: before -> same
+    set result -> others: before -> others
+    set result -> numbers: before -> numbers
+    set result -> size: before -> size
+    add result -> numbers: 9
+
+func AttributesSetNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result -> main: before -> main
+    set result -> same: before -> same
+    set result -> others: before -> others
+    set result -> numbers: before -> numbers
+    set result -> size: before -> size
+    set result -> main -> name: "new"
+
+func AttributesAddNested:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result -> main: before -> main
+    set result -> same: before -> same
+    set result -> others: before -> others
+    set result -> numbers: before -> numbers
+    set result -> size: before -> size
+    add result -> main -> items: 9
+
+func AttributesAddDeep:
+    inputs:
+        before Package (1..1)
+    output:
+        result Package (1..1)
+
+    set result -> main: before -> main
+    set result -> same: before -> same
+    set result -> others: before -> others
+    set result -> numbers: before -> numbers
+    set result -> size: before -> size
+    add result -> main -> child -> items: 9
+
+// Other shapes
+func ConditionalInConstructor:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package { main: if before exists then before, same: before, ... }
+    add result -> main -> items: 9
+
+func ConstructorInConditional:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: if before exists then Package { main: before, same: before, ... } else Package { ... }
+    add result -> main -> items: 9
+
+func ReplaceThenAdd:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package { size: 1, ... }
+    set result -> main: before
+    set result -> main: Items { child: before, ... }
+    add result -> main -> child -> items: 9
+
+func ChangeResultOfFunction:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+    alias made: ConditionalInConstructor(before)
+
+    set result: made
+    add result -> same -> items: 7
+    set result -> size: made -> same -> items count
+
+func AddToListInput:
+    inputs:
+        before int (0..*)
+    output:
+        result int (0..*)
+
+    set result: before
+    add result: 9
+
+func AddToObjectListInput:
+    inputs:
+        before Items (0..*)
+        one Items (1..1)
+    output:
+        result Items (0..*)
+
+    set result: before
+    add result: one
+
+func TwoInputs:
+    inputs:
+        one Items (1..1)
+        other Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package { main: one, same: other, ... }
+    add result -> main -> items: 9
+
+func AddBelowConstructor:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package { main: before, others: [before], ... }
+    add result -> main -> items: 5
+    set result -> size: before -> items count
+
+func AddBelowNestedConstructor:
+    inputs:
+        before Items (1..1)
+    output:
+        result Items (1..1)
+
+    set result: Items { child: Items { child: before, ... }, ... }
+    add result -> child -> child -> items: 5
+
+func AddBelowConstructorWithAlias:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+    alias source: before
+
+    set result: Package { main: source, ... }
+    add result -> main -> items: 5
+    set result -> size: source -> items count
+
+func SetBelowConstructor:
+    inputs:
+        before Items (1..1)
+    output:
+        result Package (1..1)
+
+    set result: Package { main: before, ... }
+    set result -> main -> items: 9

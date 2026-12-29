@@ -1,0 +1,105 @@
+namespace rosetta_dsl.test.expressions.contains_types : <"generate Python unit tests from Rosetta.">
+
+enum Color:
+    RED
+    BLUE
+
+type Item:
+    code string (0..1)
+        [metadata scheme]
+    sizes int (0..*)
+
+type Checked:
+    allowed string (0..*)
+    value string (0..1)
+
+    condition ValueIsAllowed:
+        if value exists then allowed contains value
+
+func ContainsBoolean:
+    inputs:
+        left boolean (0..*)
+        right boolean (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsString:
+    inputs:
+        left string (0..*)
+        right string (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsNumber:
+    inputs:
+        left number (0..*)
+        right int (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsDate:
+    inputs:
+        left date (0..*)
+        right date (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsEnum:
+    inputs:
+        left Color (0..*)
+        right Color (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsScheme:
+    inputs:
+        items Item (0..*)
+        right string (0..1)
+    output:
+        result boolean (1..1)
+    set result: items -> code contains right
+
+func ContainsInFilter:
+    inputs:
+        items Item (0..*)
+        right int (0..1)
+    output:
+        result Item (0..*)
+    set result: items filter [ sizes contains right ]
+
+func ContainsList:
+    inputs:
+        left int (0..*)
+        right int (0..*)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsSingle:
+    inputs:
+        left int (0..*)
+        right int (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsDistinct:
+    inputs:
+        right int (0..*)
+    output:
+        result boolean (1..1)
+    set result: [1] contains (right distinct)
+
+func ContainsConditional:
+    inputs:
+        flag boolean (1..1)
+        many int (0..*)
+        one int (0..1)
+    output:
+        result boolean (1..1)
+    set result: [1] contains (if flag then many else one)

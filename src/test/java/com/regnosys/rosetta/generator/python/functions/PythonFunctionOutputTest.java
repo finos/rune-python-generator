@@ -287,6 +287,100 @@ public class PythonFunctionOutputTest {
     }
 
     /**
+     * A constructed output is copied if a later operation changes a value that came from an input.
+     */
+    @Test
+    public void testAddBelowConstructorCopiesSharedValue() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Items:
+                    items int (0..*)
+
+                type Package:
+                    main Items (0..1)
+                    size int (0..1)
+
+                func AddBelowInput:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Package (1..1)
+                    set result: Package { main: before, ... }
+                    add result -> main -> items: 5
+
+                func SetOtherAttribute:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Package (1..1)
+                    set result: Package { main: before, ... }
+                    set result -> size: 1
+                """);
+        testUtils.assertGeneratedContainsExpectedString(
+                gf.get("src/com/rosetta/test/model/functions/AddBelowInput.py").toString(),
+                "result = rune_cow(rune_unwrap(Package(main=rune_resolve_attr(self, \"before\"))))");
+        testUtils.assertGeneratedContainsExpectedString(
+                gf.get("src/com/rosetta/test/model/functions/SetOtherAttribute.py").toString(),
+                "result = Package(main=rune_resolve_attr(self, \"before\"))");
+    }
+
+    /**
+     * Only a change that can be seen in the input or alias a value came from needs a copy. What the
+     * constructors create is new, so replacing or adding to that does not.
+     */
+    @Test
+    public void testChangeAfterNestedConstructorCopiesOnlySharedValue() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Items:
+                    items int (0..*)
+                    child Items (0..1)
+
+                func AddToSharedList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { items: before -> items, ... }, ... }
+                    add result -> child -> items: 5
+
+                func SetBelowSharedObject:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { child: before, ... }, ... }
+                    set result -> child -> child -> items: 5
+
+                func ReplaceSharedList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { items: before -> items, ... }, ... }
+                    set result -> child -> items: 5
+
+                func AddToAbsentList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { child: before, ... }, ... }
+                    add result -> child -> items: 5
+                """);
+        for (String name : new String[] {"AddToSharedList", "SetBelowSharedObject"}) {
+            testUtils.assertGeneratedContainsExpectedString(
+                    gf.get("src/com/rosetta/test/model/functions/" + name + ".py").toString(),
+                    "result = rune_cow(rune_unwrap(Items(child=Items(");
+        }
+        for (String name : new String[] {"ReplaceSharedList", "AddToAbsentList"}) {
+            testUtils.assertGeneratedContainsExpectedString(
+                    gf.get("src/com/rosetta/test/model/functions/" + name + ".py").toString(),
+                    "result = Items(child=Items(");
+        }
+    }
+
+    /**
      * After a whole-object set from a constructor, the output is present, so only the
      * absent objects below it are created.
      */

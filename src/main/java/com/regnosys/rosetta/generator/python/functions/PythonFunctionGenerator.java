@@ -839,9 +839,8 @@ public final class PythonFunctionGenerator {
      * of the value. Otherwise the change would also be seen in the input or alias it came from.
      */
     private String copyIfChangedLater(Operation operation, String expression) {
-        if (operation.getExpression() instanceof RosettaConstructorExpression
-                || PythonExpressionGenerator.isAlwaysList(expression)) {
-            // The value is new, so nothing else can have it
+        if (PythonExpressionGenerator.isAlwaysList(expression)) {
+            // The list is new, so nothing else can have it
             return expression;
         }
         List<String> path = getSegmentNames(operation.getPath());
@@ -851,9 +850,31 @@ public final class PythonFunctionGenerator {
                 .anyMatch(later -> {
                     List<String> laterPath = getSegmentNames(later.getPath());
                     boolean isBelow = laterPath.size() > path.size() && laterPath.subList(0, path.size()).equals(path);
-                    return isBelow || (later.isAdd() && laterPath.equals(path));
+                    return (isBelow || (later.isAdd() && laterPath.equals(path)))
+                            && changesSharedValue(operation.getExpression(),
+                                    laterPath.subList(path.size(), laterPath.size()), later.isAdd());
                 });
         return isChangedLater ? "rune_cow(rune_unwrap(" + expression + "))" : expression;
+    }
+
+    /**
+     * Whether a change below a value would also be seen elsewhere. A constructed object is new, but
+     * the values given to its attributes can come from an input or an alias, at any depth.
+     *
+     * @param value the value
+     * @param path  the path of the change, from the value
+     * @param isAdd whether the change adds to a list, rather than replacing what is at the path
+     */
+    private static boolean changesSharedValue(RosettaExpression value, List<String> path, boolean isAdd) {
+        if (!(value instanceof RosettaConstructorExpression constructor)) {
+            return true;
+        }
+        if (path.isEmpty() || (path.size() == 1 && !isAdd)) {
+            return false;
+        }
+        return constructor.getValues().stream()
+                .filter(pair -> path.get(0).equals(pair.getKey().getName()))
+                .anyMatch(pair -> changesSharedValue(pair.getValue(), path.subList(1, path.size()), isAdd));
     }
 
     /**
