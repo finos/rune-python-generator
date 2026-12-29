@@ -282,7 +282,7 @@ public class PythonConditionalExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(bundle, "def _then_1(item):\n            return rune_resolve_attr(item, \"salary\")");
         testUtils.assertGeneratedContainsExpectedString(bundle, "if switchAttribute is None:\n            return None");
         testUtils.assertGeneratedContainsExpectedString(bundle,
-                "if isinstance(rune_unwrap(switchAttribute), Employee):\n            return _then_1(switchAttribute)");
+                "if _builtins.isinstance(rune_unwrap(switchAttribute), Employee):\n            return _then_1(switchAttribute)");
     }
 
     /**

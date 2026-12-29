@@ -1,0 +1,324 @@
+namespace rosetta_dsl.test.expressions.list_argument : <"An operator on a list also accepts an expression that gives a single value or nothing.">
+
+type Holder:
+    items int (0..*)
+
+func CountedItems: <"The items and then how many there are.">
+    inputs:
+        items int (0..*)
+    output:
+        result int (0..*)
+    add result: items
+    add result: items count
+
+func Value:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x)
+
+func Distinct:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) distinct
+
+func Reverse:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) reverse
+
+func Sort:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) sort
+
+func SortByKey:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) sort v [ 0 - v ]
+
+func Filter:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) filter [ item > 1 ]
+
+func Extract:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) extract [ item + 1 ]
+
+func Count:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) count
+
+func Sum:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) sum
+
+func First:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) first
+
+func Last:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) last
+
+func Min:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) min
+
+func Max:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) max
+
+func MaxByKey:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) max v [ 0 - v ]
+
+func OnlyElement:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) only-element
+
+func Exists:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) exists
+
+func IsAbsent:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) is absent
+
+func SingleExists:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) single exists
+
+func MultipleExists:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) multiple exists
+
+func AnyIsTwo:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) any = 2
+
+func AllAboveOne:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result boolean (0..1)
+    set result: (if takeList then xs else x) all > 1
+
+func Reduce:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..1)
+    set result: (if takeList then xs else x) reduce p, q [ p + q ]
+
+func ThenDistinct:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) then distinct
+
+func OrSeven:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else x) default [7]
+
+func DefaultList:
+    inputs:
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (x default xs) distinct
+
+func DefaultItem:
+    inputs:
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (xs default x) distinct
+
+func NestedBranches:
+    inputs:
+        takeList boolean (1..1)
+        takeItem boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (if takeList then xs else (if takeItem then x)) distinct
+
+func SwitchBranches:
+    inputs:
+        which string (0..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: (which switch "list" then xs, "item" then x) distinct
+
+func BranchInClosure:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: xs extract v [ if takeList then xs else v ] then flatten
+
+func BranchAsArgument:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: CountedItems(if takeList then xs else x)
+
+func ItemAsArgument:
+    inputs:
+        x int (0..1)
+    output:
+        result int (0..*)
+    set result: CountedItems(x)
+
+func BranchInConstructor:
+    inputs:
+        takeList boolean (1..1)
+        xs int (0..*)
+        x int (0..1)
+    output:
+        result int (0..*)
+    alias holder: Holder { items: if takeList then xs else x }
+    set result: holder -> items
+
+func TextDistinct:
+    inputs:
+        takeList boolean (1..1)
+        ss string (0..*)
+        s string (0..1)
+    output:
+        result string (0..*)
+    set result: (if takeList then ss else s) distinct
+
+func ConstantDistinct:
+    inputs:
+        takeList boolean (1..1)
+        ss string (0..*)
+    output:
+        result string (0..*)
+    set result: (if takeList then ss else "USD") distinct
+
+func JoinBranch:
+    inputs:
+        takeList boolean (1..1)
+        ss string (0..*)
+        s string (0..1)
+    output:
+        result string (0..1)
+    set result: (if takeList then ss else s) join ","

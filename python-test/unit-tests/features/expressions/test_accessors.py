@@ -158,8 +158,8 @@ def test_filter_empty():
 
 
 def test_extract_deep_empty():
-    """Test deep extract with empty list. Expected: None (current behavior of rune_resolve_attr)"""
-    assert TestExtractDeep(nested=[]) is None
+    """Test deep extract with empty list. Expected: []"""
+    assert TestExtractDeep(nested=[]) == []
 
 
 def test_join_with_none():
@@ -180,10 +180,9 @@ def test_extract_deep_with_none():
 
 
 def test_extract_deep_all_none():
-    """Test deep extract with all nulls. Expected: None (current behavior of rune_resolve_attr)"""
+    """Test deep extract with all nulls. Expected: []"""
     items = [NestedItem(innerItem=None), NestedItem(innerItem=Item(val=None))]
-    # Note: dot access uses rune_resolve_attr which returns None for empty projected lists
-    assert TestExtractDeep(nested=items) is None
+    assert TestExtractDeep(nested=items) == []
 
 
 def test_last_all_none():

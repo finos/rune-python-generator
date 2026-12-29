@@ -366,13 +366,13 @@ public class PythonFunctionDefinitionTest {
 
 
                 def _then_fn5():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2")]) if _rune_item is not None])
+                    return _builtins.min((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn5():
                     return None
 
                 def _then_fn4():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2")]) if _rune_item is not None])
+                    return _builtins.max((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "n1"), rune_resolve_attr(self, "n2")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn4():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "op"), "=", com.rosetta.test.model.ArithmeticOperationEnum.ArithmeticOperationEnum.MIN), _then_fn5, _else_fn5)
@@ -772,15 +772,18 @@ public class PythonFunctionDefinitionTest {
                     inp1 = rune_cow(inp1)
                     inp2 = rune_cow(inp2)
 
+                    @functools.cache
+                    def _alias_Alias():
+                        def _then_fn0():
+                            return rune_resolve_attr(self, "inp1")
 
-                    def _then_fn0():
-                        return rune_resolve_attr(self, "inp1")
+                        def _else_fn0():
+                            return rune_resolve_attr(self, "inp2")
 
-                    def _else_fn0():
-                        return rune_resolve_attr(self, "inp2")
+                        return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "inp1"), "<", 0), _then_fn0, _else_fn0)
 
-                    Alias = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "inp1"), "<", 0), _then_fn0, _else_fn0)
-                    result = rune_resolve_attr(self, "Alias")
+
+                    result = _alias_Alias()
 
 
                     return result
@@ -824,7 +827,7 @@ public class PythonFunctionDefinitionTest {
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestAliasWithTypeOutput.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "c = ObjectBuilder(C)");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "c.valueC = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, \"Alias1\"), rune_resolve_attr(self, \"Alias2\"))");
+                "c.valueC = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_alias_Alias1(), _alias_Alias2())");
     }
 
     /**

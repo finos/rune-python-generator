@@ -210,7 +210,7 @@ The caller (function or object generator) assembles these into the final output,
 In the Rune specification, `null` ("nothing") is semantically equivalent to an empty list in a collection context. Two rules govern this:
 
 - **Flattening rule**: chained path expressions are automatically flattened; `nothing` contributes zero elements.
-- **Propagation rule**: operations that receive a `None` input must propagate `None` for scalar results rather than returning a default like `0` or `[]`.
+- **Propagation rule**: an operation on single values, such as `+`, gives `None` when an operand is `None`. An operation on a list treats `None` as an empty list, so `sum` and `count` give `0` and `distinct` gives `[]`.
 
 ### Java Reference: `MapperC`
 
@@ -232,21 +232,26 @@ The generator implements these semantics using generator expressions and lambda 
 (x for x in (items or []) if x is not None)
 ```
 
-**Scalar propagation** — aggregations are lambda-wrapped to return `None` when the input collection itself is `None`:
+**Absent lists** — an absent list is the same as an empty one, and a single value is a list of one item. Every operator on a list gets its argument from `generateList`, which gives a list in all three cases, so an operator doesn't handle them itself:
 
 ```python
-# Rosetta: sum(myList)
-(lambda items: sum(x for x in (items or []) if x is not None)
-               if items is not None else None)(myList)
+# Rosetta: myList sum
+_builtins.sum(x for x in (myList or []) if x is not None)
 ```
+
+If one branch of a conditional, a `switch` or a `default` can have several values, every branch gives a list.
+
+**Names** — a model can use the name of a Python built-in, such as `list` or `str`, for an input or a closure parameter. Generated functions therefore call built-ins through `_builtins`.
+
+**Aliases** — each alias of a function is a function without parameters, `_alias_<name>`, which is evaluated only where it is used. The value is kept for the rest of the call unless the alias uses the output.
 
 ### Behaviour by Operation Type
 
 | Operation type | Null behaviour |
 | :--- | :--- |
-| **Aggregations** (`sum`, `count`) | Return `0` for all-null or empty input; return `None` if the collection itself is `None` |
-| **Selection aggregators** (`min`, `max`, `first`, `last`, `only-element`) | Return `None` for all-null, empty, or `None` input |
-| **Collection result operators** (`flatten`, `distinct`, `sort`, `filter`) | Return `[]` for all-null or empty input; return `None` if the collection itself is `None` |
+| **Aggregations** (`sum`, `count`) | Return `0` for all-null, empty, or `None` input |
+| **Selection aggregators** (`min`, `max`, `first`, `last`, `only-element`, `reduce`) | Return `None` for all-null, empty, or `None` input |
+| **Collection result operators** (`flatten`, `distinct`, `sort`, `filter`) | Return `[]` for all-null, empty, or `None` input. A function whose output has several values also returns `[]` when there is nothing to return |
 
 ---
 

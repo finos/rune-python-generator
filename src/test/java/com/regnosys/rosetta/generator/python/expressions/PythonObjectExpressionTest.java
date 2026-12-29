@@ -130,9 +130,12 @@ public class PythonObjectExpressionTest {
 
                     val = rune_cow(val)
 
+                    @functools.cache
+                    def _alias_MyShortcut():
+                        return (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "val"), 5)
 
-                    MyShortcut = (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "val"), 5)
-                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "MyShortcut"), 2)
+
+                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_alias_MyShortcut(), 2)
 
 
                     return result""");
@@ -226,7 +229,7 @@ public class PythonObjectExpressionTest {
                 set result:
                     IntList { items: inp }
             """,
-            "IntList(items=[rune_resolve_attr(self, \"inp\")])");
+            "IntList(items=[x for x in rune_flatten_list([rune_resolve_attr(self, \"inp\")]) if x is not None])");
     }
 
     /**
@@ -248,11 +251,11 @@ public class PythonObjectExpressionTest {
                 """).get("src/com/rosetta/test/model/functions/Call.py").toString();
         // The parts are passed in the order Python needs, not the order they are written in
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "firstDay = (lambda _year, _month, _day: None if None in (_year, _month, _day) else _datetime.date(_year, _month, _day))("
+                "return (lambda _year, _month, _day: None if None in (_year, _month, _day) else _datetime.date(_year, _month, _day))("
                         + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"year\")), "
                         + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"month\")), rune_unwrap(1))");
         testUtils.assertGeneratedContainsExpectedString(generated,
-                "local = (lambda _date, _time: None if None in (_date, _time) else _datetime.datetime.combine(_date, _time))(");
+                "return (lambda _date, _time: None if None in (_date, _time) else _datetime.datetime.combine(_date, _time))(");
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "result = (lambda _date, _time, _timezone: None if None in (_date, _time, _timezone) else ");
         testUtils.assertGeneratedDoesNotContain(generated, "zonedDateTime(");

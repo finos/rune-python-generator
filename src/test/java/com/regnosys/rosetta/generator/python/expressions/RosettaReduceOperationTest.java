@@ -31,7 +31,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce a, b [ a + b ]
                 """,
-                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"values\"))");
+                "(lambda _items: functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), _items) if _items else None)([x for x in (rune_resolve_attr(self, \"values\") or []) if x is not None])");
     }
 
     @Test
@@ -43,7 +43,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce a, b [ a - b ]
                 """,
-                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left - _right)(a, b), rune_resolve_attr(self, \"values\"))");
+                "(lambda _items: functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left - _right)(a, b), _items) if _items else None)([x for x in (rune_resolve_attr(self, \"values\") or []) if x is not None])");
     }
 
     @Test
@@ -55,7 +55,7 @@ public class RosettaReduceOperationTest {
                     set result:
                         values reduce acc, cur [ acc + cur ]
                 """,
-                "functools.reduce(lambda acc, cur: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(acc, cur), rune_resolve_attr(self, \"values\"))");
+                "(lambda _items: functools.reduce(lambda acc, cur: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(acc, cur), _items) if _items else None)([x for x in (rune_resolve_attr(self, \"values\") or []) if x is not None])");
     }
 
     @Test
@@ -66,6 +66,6 @@ public class RosettaReduceOperationTest {
                     condition TotalPositive:
                         (vals reduce a, b [ a + b ]) > 0
                 """,
-                "functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), rune_resolve_attr(self, \"vals\"))");
+                "(lambda _items: functools.reduce(lambda a, b: (lambda _left, _right: None if _left is None or _right is None else _left + _right)(a, b), _items) if _items else None)([x for x in (rune_resolve_attr(self, \"vals\") or []) if x is not None])");
     }
 }

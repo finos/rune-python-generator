@@ -43,14 +43,14 @@ public class PythonLibraryFunctionTest {
     @Test
     public void testMaxGivesTheOtherArgumentWhenOneIsAbsent() {
         testUtils.assertGeneratedContainsExpectedString(generate("Max(x, y)", "int"),
-                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else max(x, y)), "
+                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else _builtins.max(x, y)), "
                         + "rune_resolve_attr(self, \"x\"), rune_resolve_attr(self, \"y\"))");
     }
 
     @Test
     public void testMinGivesTheOtherArgumentWhenOneIsAbsent() {
         testUtils.assertGeneratedContainsExpectedString(generate("Min(x, y)", "int"),
-                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else min(x, y)), "
+                "result = rune_call_unchecked((lambda x, y: y if x is None else x if y is None else _builtins.min(x, y)), "
                         + "rune_resolve_attr(self, \"x\"), rune_resolve_attr(self, \"y\"))");
     }
 
@@ -59,7 +59,7 @@ public class PythonLibraryFunctionTest {
         String generated = generate("IsLeapYear(x)", "boolean");
         testUtils.assertGeneratedContainsExpectedString(generated,
                 "result = rune_call_unchecked((lambda year: None if year is None else "
-                        + "(lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0))(int(year))), "
+                        + "(lambda y: y % 4 == 0 and (y % 100 != 0 or y % 400 == 0))(_builtins.int(year))), "
                         + "rune_resolve_attr(self, \"x\"))");
         testUtils.assertGeneratedDoesNotContain(generated, "com_rosetta_model_IsLeapYear");
     }

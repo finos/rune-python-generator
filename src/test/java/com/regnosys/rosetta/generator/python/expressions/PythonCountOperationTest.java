@@ -28,12 +28,6 @@ import jakarta.inject.Inject;
 @SuppressWarnings("LineLength")
 public class PythonCountOperationTest {
 
-    /**
-     * The generated lambda that {@code count} applies: it counts the non-null items of a list, or 1 for a single value.
-     */
-    private static final String COUNT_LAMBDA_PREFIX =
-            "(lambda items: sum(1 for x in (items if (hasattr(items, '__iter__') and not isinstance(rune_unwrap(items), (str, dict, bytes, bytearray, BaseDataClass))) else ([items] if items is not None else [])) if x is not None))";
-
     /** Injected test utilities. */
     @Inject
     private PythonGeneratorTestUtils testUtils;
@@ -50,7 +44,7 @@ public class PythonCountOperationTest {
                     set result:
                         items count
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"items\"))");
+                "_builtins.sum(1 for x in (rune_resolve_attr(self, \"items\") or []) if x is not None)");
     }
 
     /**
@@ -64,7 +58,7 @@ public class PythonCountOperationTest {
                     set result:
                         [1, 2, 3] count
                 """,
-                COUNT_LAMBDA_PREFIX + "([1, 2, 3])");
+                "_builtins.sum(1 for x in [1, 2, 3] if x is not None)");
     }
 
     /**
@@ -79,7 +73,7 @@ public class PythonCountOperationTest {
                     condition ThreeValues:
                         values count = 3
                 """,
-                "_result = rune_all_elements(" + COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"values\")), \"=\", 3)");
+                "_result = rune_all_elements(_builtins.sum(1 for x in (rune_resolve_attr(self, \"values\") or []) if x is not None), \"=\", 3)");
     }
 
     /**
@@ -93,7 +87,7 @@ public class PythonCountOperationTest {
                     condition HasTags:
                         tags count > 0
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"tags\"))");
+                "_builtins.sum(1 for x in (rune_resolve_attr(self, \"tags\") or []) if x is not None)");
     }
 
     /**
@@ -111,7 +105,7 @@ public class PythonCountOperationTest {
                     condition FieldCount:
                         a -> field1 count = 2
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(rune_resolve_attr(self, \"a\"), \"field1\"))");
+                "_builtins.sum(1 for x in (rune_resolve_attr(rune_resolve_attr(self, \"a\"), \"field1\") or []) if x is not None)");
     }
 
     /**
@@ -126,6 +120,6 @@ public class PythonCountOperationTest {
                     condition DifferentLengths:
                         field1 count <> field2 count
                 """,
-                COUNT_LAMBDA_PREFIX + "(rune_resolve_attr(self, \"field1\"))");
+                "_builtins.sum(1 for x in (rune_resolve_attr(self, \"field1\") or []) if x is not None)");
     }
 }

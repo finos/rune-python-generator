@@ -1,0 +1,177 @@
+namespace rosetta_dsl.test.functions.builtin_names : <"Inputs, aliases and closure parameters can have the name of a Python built-in.">
+
+type Wrapper:
+    value int (1..1)
+
+type Outer:
+    inner Wrapper (0..1)
+
+func BoolAnd:
+    inputs:
+        bool boolean (0..1)
+        n int (0..1)
+    output:
+        result boolean (0..1)
+    set result: bool and n > 0
+
+func ZipDistinct:
+    inputs:
+        zip int (0..*)
+    output:
+        result int (0..*)
+    set result: zip distinct
+
+func EnumerateDistinct:
+    inputs:
+        enumerate Wrapper (0..*)
+    output:
+        result int (0..1)
+    set result: enumerate distinct count
+
+func LenInput:
+    inputs:
+        len int (0..*)
+    output:
+        result boolean (0..1)
+    set result: len all > 0
+
+func NextInput:
+    inputs:
+        next int (0..*)
+    output:
+        result int (0..1)
+    set result: next first
+
+func ReversedInput:
+    inputs:
+        reversed int (0..*)
+    output:
+        result int (0..1)
+    set result: reversed last
+
+func MapInput:
+    inputs:
+        map int (0..*)
+    output:
+        result int (0..*)
+    set result: map extract [ item + 1 ]
+
+func ListInput:
+    inputs:
+        list int (0..*)
+    output:
+        result int (0..*)
+    set result: list reverse
+
+func IsinstanceInput:
+    inputs:
+        isinstance int (0..*)
+    output:
+        result int (0..1)
+    set result: isinstance count
+
+func SortedInput:
+    inputs:
+        sorted int (0..*)
+    output:
+        result int (0..*)
+    set result: sorted sort
+
+func TupleInput:
+    inputs:
+        tuple int (0..*)
+    output:
+        result int (0..1)
+    set result: tuple reduce p, q [ p + q ]
+
+func RangeInput:
+    inputs:
+        range int (0..*)
+    output:
+        result int (0..1)
+    set result: range only-element
+
+func HashInput:
+    inputs:
+        hash int (0..*)
+        abs int (0..*)
+    output:
+        result int (0..1)
+    set result: (hash sum) + (abs max) - (abs min)
+
+func IterInput:
+    inputs:
+        iter int (0..*)
+    output:
+        result boolean (0..1)
+    set result: iter single exists
+
+func StrInput:
+    inputs:
+        str string (0..*)
+    output:
+        result string (0..1)
+    set result: str join ","
+
+func IntInput:
+    inputs:
+        int string (1..1)
+    output:
+        result int (0..1)
+    set result: int to-int
+
+func DatetimeInput:
+    inputs:
+        datetime string (1..1)
+    output:
+        result date (0..1)
+    set result: datetime to-date
+
+func IntRoundInputs:
+    inputs:
+        int int (0..1)
+        round int (0..1)
+    output:
+        result int (0..1)
+    set result: Max(int, round) - Min(int, round)
+
+func IntYearInput:
+    inputs:
+        int int (0..1)
+    output:
+        result boolean (0..1)
+    set result: IsLeapYear(int)
+
+func IntInZone:
+    inputs:
+        str date (1..1)
+        int time (1..1)
+        zone string (1..1)
+    output:
+        result zonedDateTime (1..1)
+    set result: zonedDateTime { date: str, time: int, timezone: zone }
+
+func DictInput:
+    inputs:
+        dict Outer (0..1)
+    output:
+        result Outer (1..1)
+    set result: dict
+    set result -> inner -> value: 1
+
+func ItemsInClosure:
+    inputs:
+        values int (0..*)
+        others int (0..*)
+    output:
+        result int (0..*)
+    set result: values extract items [ others max v [ v * (3 - items * 2) ] ]
+
+func SortedAliasMap:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    alias map: values extract zip [ zip + 1 ]
+    alias sorted: map sort
+    set result: sorted

@@ -129,7 +129,7 @@ public class PythonArithmeticExpressionTest {
                             @rune_condition
                             def condition_0_ConvCheck(self):
                                 item = self
-                                _result = (rune_all_elements(rune_str(rune_resolve_attr(self, "val")), "=", "1") and rune_all_elements(int(rune_resolve_attr(self, "s")), "=", 1))
+                                _result = (rune_all_elements(rune_str(rune_resolve_attr(self, "val")), "=", "1") and rune_all_elements(_builtins.int(rune_resolve_attr(self, "s")), "=", 1))
                                 return True if _result is None else _result""");
     }
 
@@ -154,7 +154,7 @@ public class PythonArithmeticExpressionTest {
                             @rune_condition
                             def condition_0_DateConvCheck(self):
                                 item = self
-                                _result = ((rune_all_elements(datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%Y-%m-%d").date(), "=", datetime.datetime.strptime("2023-11-20", "%Y-%m-%d").date()) and rune_all_elements(datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%Y-%m-%d %H:%M:%S"), "=", datetime.datetime.strptime("2023-11-20 12:00:00", "%Y-%m-%d %H:%M:%S"))) and rune_all_elements(datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%H:%M:%S").time(), "=", datetime.datetime.strptime("12:00:00", "%H:%M:%S").time()))
+                                _result = ((rune_all_elements(_datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%Y-%m-%d").date(), "=", _datetime.datetime.strptime("2023-11-20", "%Y-%m-%d").date()) and rune_all_elements(_datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%Y-%m-%d %H:%M:%S"), "=", _datetime.datetime.strptime("2023-11-20 12:00:00", "%Y-%m-%d %H:%M:%S"))) and rune_all_elements(_datetime.datetime.strptime(rune_resolve_attr(self, "s"), "%H:%M:%S").time(), "=", _datetime.datetime.strptime("12:00:00", "%H:%M:%S").time()))
                                 return True if _result is None else _result""");
     }
 
@@ -179,7 +179,7 @@ public class PythonArithmeticExpressionTest {
                             @rune_condition
                             def condition_0_EnumConvCheck(self):
                                 item = self
-                                _result = rune_all_elements((lambda v: None if v is None else next((m for m in com.rosetta.test.model.MyEnum.MyEnum if m.value == v), None))(rune_resolve_attr(self, "s")), "=", com.rosetta.test.model.MyEnum.MyEnum.VALUE_1)
+                                _result = rune_all_elements((lambda v: None if v is None else _builtins.next((m for m in com.rosetta.test.model.MyEnum.MyEnum if m.value == v), None))(rune_resolve_attr(self, "s")), "=", com.rosetta.test.model.MyEnum.MyEnum.VALUE_1)
                                 return True if _result is None else _result""");
     }
 

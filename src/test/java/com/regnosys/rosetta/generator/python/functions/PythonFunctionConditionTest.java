@@ -4,8 +4,6 @@
  */
 package com.regnosys.rosetta.generator.python.functions;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.regnosys.rosetta.generator.python.PythonGeneratorTestUtils;
 import com.regnosys.rosetta.tests.RosettaInjectorProvider;
 import org.eclipse.xtext.testing.InjectWith;
@@ -86,13 +84,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
+                    return _builtins.max((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None])
+                    return _builtins.min((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)
@@ -156,13 +154,13 @@ public class PythonFunctionConditionTest {
                 _post_registry = {}
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
+                    return _builtins.max((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
+                    return _builtins.min((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, \"direction\"), "=", \"max\"), _then_fn1, _else_fn1)
@@ -253,13 +251,13 @@ public class PythonFunctionConditionTest {
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
                 def _then_fn1():
-                    return (lambda items: max((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None])
+                    return _builtins.max((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, \"in1\"), rune_resolve_attr(self, \"in2\")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn1():
                     return None
 
                 def _then_fn0():
-                    return (lambda items: min((x for x in (items or []) if x is not None), default=None) if items is not None else None)([_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None])
+                    return _builtins.min((x for x in [_rune_item for _rune_item in rune_flatten_list([rune_resolve_attr(self, "in1"), rune_resolve_attr(self, "in2")]) if _rune_item is not None] if x is not None), default=None)
 
                 def _else_fn0():
                     return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "direction"), "=", "max"), _then_fn1, _else_fn1)
@@ -274,8 +272,8 @@ public class PythonFunctionConditionTest {
     }
 
     /**
-     * Test case for a pre-condition that uses an alias: the aliases it uses are assigned before
-     * the pre-conditions run, and the other aliases after.
+     * Test case for a pre-condition that uses an alias: every alias is a function, which
+     * is evaluated where it is used.
      */
     @Test
     public void testPreConditionUsingAlias() {
@@ -297,51 +295,57 @@ public class PythonFunctionConditionTest {
         String expected = """
                 a = rune_cow(a)
 
-                doubled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 2)
-                quadrupled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "doubled"), 2)
+                @functools.cache
+                def _alias_doubled():
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 2)
+
+                @functools.cache
+                def _alias_quadrupled():
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_alias_doubled(), 2)
+
+                @functools.cache
+                def _alias_tripled():
+                    return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 3)
+
                 _pre_registry = {}
                 # conditions
 
                 @rune_local_condition(_pre_registry)
                 def condition_0_QuadrupledPositive():
                     item = self
-                    _result = rune_all_elements(rune_resolve_attr(self, "quadrupled"), ">", 0)
+                    _result = rune_all_elements(_alias_quadrupled(), ">", 0)
                     return True if _result is None else _result
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 
-                tripled = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(rune_resolve_attr(self, "a"), 3)
+                result = _alias_tripled()
             """;
         testUtils.assertGeneratedContainsExpectedString(
             gf.get("src/com/rosetta/test/model/functions/PreConditionUsingAlias.py").toString(), expected);
     }
 
     /**
-     * Test case for an alias that only the second pre-condition uses: it is assigned after the
-     * first one has run, which may check what the alias needs.
+     * Test case for an alias of the output: its value isn't kept, because the output changes.
      */
     @Test
-    public void testPreConditionBeforeAliasOfLaterPreCondition() {
+    public void testAliasOfTheOutputIsNotCached() {
         Map<String, CharSequence> gf = testUtils.generatePythonFromString(
             """
-            func PreConditionGuardsAlias:
+            func CountSoFar:
                 inputs:
-                    x number (1..1)
+                    values int (0..*)
                 output:
-                    result number (1..1)
-                alias reciprocal: 1 / x
-                condition NotZero:
-                    x <> 0
-                condition SmallReciprocal:
-                    reciprocal < 10
-                set result: reciprocal
+                    result int (0..*)
+                alias size: result count
+                alias total: values sum
+                alias next: size + 1
+                add result: total
+                add result: next
             """);
-        String generated = gf.get("src/com/rosetta/test/model/functions/PreConditionGuardsAlias.py").toString();
-        int first = generated.indexOf("def condition_0_NotZero():");
-        int run = generated.indexOf("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
-        int alias = generated.indexOf("reciprocal = ");
-        int second = generated.indexOf("def condition_1_SmallReciprocal():");
-        assertTrue(first >= 0 && first < run && run < alias && alias < second, generated);
+        String generated = gf.get("src/com/rosetta/test/model/functions/CountSoFar.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated, "@functools.cache\n    def _alias_total():");
+        testUtils.assertGeneratedDoesNotContain(generated, "@functools.cache\n    def _alias_size():");
+        testUtils.assertGeneratedDoesNotContain(generated, "@functools.cache\n    def _alias_next():");
     }
 
     /**
@@ -365,8 +369,8 @@ public class PythonFunctionConditionTest {
             """);
         String generated = gf.get("src/com/rosetta/test/model/functions/Logical.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generated,
-            "both = (lambda _left: False if _left is False else (lambda _right: None if _left is None and _right is None else bool(_left and _right))(rune_resolve_attr(self, \"b\")))(rune_resolve_attr(self, \"a\"))");
+            "return (lambda _left: False if _left is False else (lambda _right: None if _left is None and _right is None else _builtins.bool(_left and _right))(rune_resolve_attr(self, \"b\")))(rune_resolve_attr(self, \"a\"))");
         testUtils.assertGeneratedContainsExpectedString(generated,
-            "mixed = bool(rune_resolve_attr(self, \"a\") and rune_all_elements(rune_resolve_attr(self, \"n\"), \">\", 0))");
+            "return _builtins.bool(rune_resolve_attr(self, \"a\") and rune_all_elements(rune_resolve_attr(self, \"n\"), \">\", 0))");
     }
 }
