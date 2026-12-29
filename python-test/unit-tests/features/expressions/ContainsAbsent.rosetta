@@ -1,0 +1,33 @@
+namespace rosetta_dsl.test.expressions.contains_absent : <"generate Python unit tests from Rosetta.">
+
+func ContainsList:
+    inputs:
+        left int (0..*)
+        right int (0..*)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsSingle:
+    inputs:
+        left int (0..*)
+        right int (0..1)
+    output:
+        result boolean (1..1)
+    set result: left contains right
+
+func ContainsDistinct:
+    inputs:
+        right int (0..*)
+    output:
+        result boolean (1..1)
+    set result: [1] contains (right distinct)
+
+func ContainsConditional:
+    inputs:
+        flag boolean (1..1)
+        many int (0..*)
+        one int (0..1)
+    output:
+        result boolean (1..1)
+    set result: [1] contains (if flag then many else one)

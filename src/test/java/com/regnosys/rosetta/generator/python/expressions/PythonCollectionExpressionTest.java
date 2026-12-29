@@ -731,7 +731,7 @@ public class PythonCollectionExpressionTest {
                         \"""
                         item = self
                         def _then_fn0():
-                            return rune_contains(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bValue"), "aValue"), "cValue"), com.rosetta.test.model.C.C.FIELD_4)
+                            return (lambda _left, _right: _builtins.bool(_left and _right) and rune_contains(_left, _right))(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bValue"), "aValue"), "cValue") or [], [x for x in rune_flatten_list([com.rosetta.test.model.C.C.FIELD_4]) if x is not None])
 
                         def _else_fn0():
                             return True

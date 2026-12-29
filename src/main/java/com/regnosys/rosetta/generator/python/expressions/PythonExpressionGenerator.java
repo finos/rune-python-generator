@@ -1186,8 +1186,7 @@ public final class PythonExpressionGenerator {
                         + generateExpression(expr.getRight(), scope) + ")";
                 case "<>" -> "(" + generateExpression(expr.getLeft(), scope) + " != "
                         + generateExpression(expr.getRight(), scope) + ")";
-                case "contains" -> "rune_contains(" + generateExpression(expr.getLeft(), scope) + ", "
-                        + generateExpression(expr.getRight(), scope) + ")";
+                case "contains" -> generateContains(expr, scope);
                 case "disjoint" -> "rune_disjoint(" + generateExpression(expr.getLeft(), scope) + ", "
                         + generateExpression(expr.getRight(), scope) + ")";
                 case "join" -> "(lambda items, sep: (sep or \"\").join(x for x in items if x is not None))("
@@ -1197,6 +1196,17 @@ public final class PythonExpressionGenerator {
                         + generateExpression(expr.getRight(), scope) + ")";
             };
         }
+    }
+
+    /**
+     * As in Java, the result is false if either operand is absent or an empty list. For the runtime's
+     * {@code rune_contains}, every list contains an empty one.
+     */
+    private String generateContains(RosettaBinaryOperation expr, PythonExpressionScope scope) {
+        String left = orEmptyList(generateListValue(expr.getLeft(), generateExpression(expr.getLeft(), scope)));
+        String right = orEmptyList(generateListValue(expr.getRight(), generateExpression(expr.getRight(), scope)));
+        return "(lambda _left, _right: _builtins.bool(_left and _right) and rune_contains(_left, _right))("
+                + left + ", " + right + ")";
     }
 
     /**

@@ -170,7 +170,7 @@ All Rosetta/Rune expression types are supported by the Python code generator exc
 | **AbsentOperation** | ✅ | Unary "is absent" assertion (via `not rune_attr_exists`). |
 | **ConditionalExpression** | ✅ | If-then-else logic (via `if_cond_fn`). At the top level of a function body, branches are emitted as pre-hoisted closures (`_then_fnN`, `_else_fnN`). Inside a `map`/`extract`/`filter` lambda, inline `lambda:` expressions are used so the iteration variable is captured correctly. |
 | **ConstructorExpression** | ✅ | Constructs an object or dict from key-value pairs. Scalar values assigned to multi-cardinality (`0..*` / `1..*`) attributes are automatically wrapped in a list. |
-| **ContainsExpression** | ✅ | Binary "contains" assertion (via `rune_contains`). |
+| **ContainsExpression** | ✅ | Binary "contains" assertion (via `rune_contains`). As in Java, it gives `False` when either side is absent or an empty list. |
 | **CountExpression** | ✅ | Counts list size (via `rune_count`). |
 | **DeepFeatureCall** | ✅ | Deep path `x ->> attr` across choice options, via `rune_resolve_deep_attr` on the generated receiver (`item` in a condition on the type itself). |
 | **DisjointOperation** | ✅ | Binary "no common elements" assertion (via `rune_disjoint`). |
