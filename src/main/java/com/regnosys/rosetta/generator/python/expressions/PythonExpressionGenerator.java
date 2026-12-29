@@ -389,7 +389,7 @@ public final class PythonExpressionGenerator {
             }
             case RosettaDeepFeatureCall deepFeature -> {
                 String receiver = generateExpression(deepFeature.getReceiver(), scope);
-                return "rune_resolve_deep_attr(" + receiver + ", \"" + deepFeature.getFeature().getName() + "\")";
+                return "rune_resolve_deep_attr(" + receiver + ", \"" + RuneToPythonMapper.mangleName(deepFeature.getFeature().getName()) + "\")";
             }
             case RosettaEnumValueReference enumRef -> {
                 return enumRef.getEnumeration().getName() + "." + EnumHelper.convertValue(enumRef.getValue());
@@ -420,7 +420,7 @@ public final class PythonExpressionGenerator {
                         ? generateExpression(choice.getArgument(), scope)
                         : scope.receiver();
                 String attrs = choice.getAttributes().stream()
-                        .map(a -> "'" + a.getName() + "'")
+                        .map(a -> "'" + RuneToPythonMapper.mangleName(a.getName()) + "'")
                         .collect(Collectors.joining(", "));
                 String necessity = choice.getNecessity() == Necessity.OPTIONAL ? "necessity=False" : "necessity=True";
                 return "rune_check_one_of(" + receiver + ", " + attrs + ", " + necessity + ")";
@@ -459,14 +459,14 @@ public final class PythonExpressionGenerator {
                 // before navigating the next step of a nested choice path.
                 String result = arg;
                 for (String step : path) {
-                    result = "rune_resolve_attr_values(" + result + ", \"" + step + "\")";
+                    result = "rune_resolve_attr_values(" + result + ", \"" + RuneToPythonMapper.mangleName(step) + "\")";
                 }
                 return result;
             }
             // Single: chain rune_resolve_attr calls.
             String result = arg;
             for (String step : path) {
-                result = "rune_resolve_attr(" + result + ", \"" + step + "\")";
+                result = "rune_resolve_attr(" + result + ", \"" + RuneToPythonMapper.mangleName(step) + "\")";
             }
             return result;
         }
@@ -679,17 +679,14 @@ public final class PythonExpressionGenerator {
                         && receiverType.getMetaAttributes().stream()
                                 .anyMatch(ma -> "reference".equals(ma.getName())
                                         || "address".equals(ma.getName()))) {
-                    return scope.receiver() + ".resolve_ref_key(\"" + refAttr.getName() + "\")";
+                    return scope.receiver() + ".resolve_ref_key(\"" + RuneToPythonMapper.mangleName(refAttr.getName()) + "\")";
                 }
             }
             String functionName = metaDataName.startsWith("ref") ? ".resolve_ref_key" : ".get_meta";
             String receiver = generateExpression(expr.getReceiver(), scope);
             return "(lambda _r: _r" + functionName + "(\"" + metaDataName + "\") if _r is not None else None)(" + receiver + ")";
         }
-        String right = expr.getFeature().getName();
-        if ("None".equals(right)) {
-            right = "NONE";
-        }
+        String right = RuneToPythonMapper.mangleName(expr.getFeature().getName());
         String receiver = generateExpression(expr.getReceiver(), scope);
         return (receiver == null) ? right : "rune_resolve_attr(" + receiver + ", \"" + right + "\")";
     }
@@ -707,7 +704,7 @@ public final class PythonExpressionGenerator {
 
         String argExpr = generateExpression(expr.getArgument(), scope);
 
-        String funcParams = funcExpr.getParameters().stream().map(ClosureParameter::getName)
+        String funcParams = funcExpr.getParameters().stream().map(PythonExpressionGenerator::parameterName)
                 .collect(Collectors.joining(", "));
         String param = funcParams.isEmpty() ? "item" : funcParams;
 
@@ -747,14 +744,13 @@ public final class PythonExpressionGenerator {
             return null;
         }
 
-        String param = thenFunc.getParameters().isEmpty() ? "item"
-                : thenFunc.getParameters().get(0).getName();
+        String param = parameterName(thenFunc, 0, "item");
         String rawCollection = generateExpression(mapOp.getArgument(), scope);
         String rawItems = cardinalityProvider.isMulti(mapOp.getArgument())
                 ? rawCollection + " or []" : "[" + rawCollection + "]";
         String rawArg = "[x for x in " + rawItems + " if x is not None]";
 
-        String fieldName = refAttr.getName();
+        String fieldName = RuneToPythonMapper.mangleName(refAttr.getName());
         String resolveCall = param + ".resolve_ref_key(\"" + fieldName + "\")";
         String existsCall;
         if (existsExpr.getModifier() == ExistsModifier.SINGLE) {
@@ -771,8 +767,8 @@ public final class PythonExpressionGenerator {
     private String generateReduceOperation(ReduceOperation expr, PythonExpressionScope scope) {
         String argument = generateList(expr.getArgument(), scope);
         InlineFunction func = expr.getFunction();
-        String accParam = func.getParameters().isEmpty() ? "a" : func.getParameters().get(0).getName();
-        String itemParam = func.getParameters().size() < 2 ? "b" : func.getParameters().get(1).getName();
+        String accParam = parameterName(func, 0, "a");
+        String itemParam = parameterName(func, 1, "b");
 
         PythonExpressionScope subScope = closureScope(scope.withClosureParameter(accParam), func, itemParam);
         String body = generateExpression(func.getBody(), subScope);
@@ -815,13 +811,13 @@ public final class PythonExpressionGenerator {
         }
 
         Set<String> allNames = new LinkedHashSet<>();
-        dataType.getAllAttributes().forEach(a -> allNames.add(a.getName()));
+        dataType.getAllAttributes().forEach(a -> allNames.add(RuneToPythonMapper.mangleName(a.getName())));
         Set<String> requiredNames = new LinkedHashSet<>();
         for (RosettaExpression arg : expr.getArgs()) {
             if (arg instanceof RosettaFeatureCall featureCall) {
-                requiredNames.add(featureCall.getFeature().getName());
+                requiredNames.add(RuneToPythonMapper.mangleName(featureCall.getFeature().getName()));
             } else if (arg instanceof RosettaSymbolReference symbolReference) {
-                requiredNames.add(symbolReference.getSymbol().getName());
+                requiredNames.add(RuneToPythonMapper.mangleName(symbolReference.getSymbol().getName()));
             } else {
                 throw new UnsupportedOperationException(
                         "Unsupported argument in `only exists` expression: " + arg.getClass().getSimpleName());
@@ -848,12 +844,23 @@ public final class PythonExpressionGenerator {
             }
             if (dt != null) {
                 String attrs = dt.getAllAttributes().stream()
-                        .map(a -> "'" + a.getName() + "'")
+                        .map(a -> "'" + RuneToPythonMapper.mangleName(a.getName()) + "'")
                         .collect(Collectors.joining(", "));
                 return "rune_check_one_of(" + argument + ", " + attrs + ", necessity=True)";
             }
         }
         return "rune_check_one_of(" + argument + ", necessity=True)";
+    }
+
+    /** The Python name of a closure's parameter, which can't be a Python keyword. */
+    private static String parameterName(ClosureParameter parameter) {
+        return RuneToPythonMapper.mangleName(parameter.getName());
+    }
+
+    /** The Python name of the parameter at a position, or a default name if the closure doesn't name it. */
+    private static String parameterName(InlineFunction function, int position, String defaultName) {
+        return function.getParameters().size() > position
+                ? parameterName(function.getParameters().get(position)) : defaultName;
     }
 
     /**
@@ -869,8 +876,7 @@ public final class PythonExpressionGenerator {
 
     private String generateFilterOperation(FilterOperation expr, PythonExpressionScope scope) {
         String argument = generateExpression(expr.getArgument(), scope);
-        String param = expr.getFunction().getParameters().isEmpty() ? "item"
-                : expr.getFunction().getParameters().get(0).getName();
+        String param = parameterName(expr.getFunction(), 0, "item");
 
         PythonExpressionScope subScope = closureScope(scope, expr.getFunction(), param);
 
@@ -885,7 +891,7 @@ public final class PythonExpressionGenerator {
 
     private String generateMapOperation(MapOperation expr, PythonExpressionScope scope) {
         InlineFunction inlineFunc = expr.getFunction();
-        String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
+        String param = parameterName(inlineFunc, 0, "item");
         String argument = generateExpression(expr.getArgument(), scope);
 
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
@@ -945,7 +951,7 @@ public final class PythonExpressionGenerator {
                         if (pair.getKey() instanceof Attribute attr && attr.getCard().isIsMany()) {
                             valueExpr = generateListValue(pair.getValue(), valueExpr);
                         }
-                        return pair.getKey().getName() + "=" + valueExpr;
+                        return RuneToPythonMapper.mangleName(pair.getKey().getName()) + "=" + valueExpr;
                     })
                     .collect(Collectors.joining(", ")) + ")";
         } else {
@@ -977,11 +983,11 @@ public final class PythonExpressionGenerator {
         }
         RosettaFeature optionGuard = caseGuard.getChoiceOptionGuard();
         if (optionGuard != null) {
-            return "rune_resolve_attr(switchAttribute,\"" + optionGuard.getName() + "\")";
+            return "rune_resolve_attr(switchAttribute,\"" + RuneToPythonMapper.mangleName(optionGuard.getName()) + "\")";
         }
         Data dataGuard = caseGuard.getDataGuard();
         if (dataGuard != null) {
-            return "rune_resolve_attr(switchAttribute,\"" + dataGuard.getName() + "\")";
+            return "rune_resolve_attr(switchAttribute,\"" + RuneToPythonMapper.mangleName(dataGuard.getName()) + "\")";
         }
         throw new UnsupportedOperationException("Unsupported SwitchCaseGuard type");
     }
@@ -997,8 +1003,8 @@ public final class PythonExpressionGenerator {
             return generateEnumString(evalue, typeProvider.getRMetaAnnotatedType(expr).getRType());
         } else if (symbol instanceof RosettaCallableWithArgs callable) {
             return generateCallableWithArgsCall(callable, expr, scope);
-        } else if (symbol instanceof ClosureParameter) {
-            return symbol.getName();
+        } else if (symbol instanceof ClosureParameter parameter) {
+            return parameterName(parameter);
         } else if (symbol instanceof ShortcutDeclaration) {
             return aliasFunctionName(symbol.getName()) + "()";
         } else if (symbol instanceof RosettaMetaType metaType) {
@@ -1021,7 +1027,7 @@ public final class PythonExpressionGenerator {
 
     private String generateAttributeReference(Attribute s, PythonExpressionScope scope) {
         String receiver = frameAttributes.contains(s) ? "self" : scope.receiver();
-        return "rune_resolve_attr(" + receiver + ", \"" + s.getName() + "\")";
+        return "rune_resolve_attr(" + receiver + ", \"" + RuneToPythonMapper.mangleName(s.getName()) + "\")";
     }
 
     /**
@@ -1390,7 +1396,7 @@ public final class PythonExpressionGenerator {
                 }
                 String option = "switchAttribute";
                 for (String step : path) {
-                    option = "rune_resolve_attr(" + option + ", \"" + step + "\")";
+                    option = "rune_resolve_attr(" + option + ", \"" + RuneToPythonMapper.mangleName(step) + "\")";
                 }
                 writer.appendLine(prefix + "(caseValue := " + option + ") is not None:");
                 call = funcName + "(caseValue)";
@@ -1485,7 +1491,7 @@ public final class PythonExpressionGenerator {
         if (inlineFunc == null) {
             return "_builtins.max((x for x in " + argument + " if x is not None), default=None)";
         }
-        String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
+        String param = parameterName(inlineFunc, 0, "item");
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "_builtins.max((x for x in " + argument + " if x is not None), key=lambda " + param + ": " + funcBody
@@ -1498,7 +1504,7 @@ public final class PythonExpressionGenerator {
         if (inlineFunc == null) {
             return "_builtins.min((x for x in " + argument + " if x is not None), default=None)";
         }
-        String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
+        String param = parameterName(inlineFunc, 0, "item");
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "_builtins.min((x for x in " + argument + " if x is not None), key=lambda " + param + ": " + funcBody
@@ -1513,7 +1519,7 @@ public final class PythonExpressionGenerator {
             // skip_none=True drops None items.
             return "rune_sorted(" + argument + ", skip_none=True)";
         }
-        String param = inlineFunc.getParameters().isEmpty() ? "item" : inlineFunc.getParameters().get(0).getName();
+        String param = parameterName(inlineFunc, 0, "item");
         PythonExpressionScope subScope = closureScope(scope, inlineFunc, param);
         String funcBody = generateExpression(inlineFunc.getBody(), subScope);
         return "rune_sorted(" + argument + ", key=lambda " + param + ": " + funcBody + ", skip_none=True)";

@@ -321,7 +321,8 @@ public final class PythonFunctionGenerator {
         Iterable<Attribute> inputs = rosettaFunctionExtensions.getInputs(function);
         if (inputs.iterator().hasNext()) {
             for (Attribute input : inputs) {
-                writer.appendLine(input.getName() + " = rune_cow(" + input.getName() + ")");
+                String inputName = RuneToPythonMapper.mangleName(input.getName());
+                writer.appendLine(inputName + " = rune_cow(" + inputName + ")");
             }
             writer.appendLine("");
         }
@@ -353,9 +354,9 @@ public final class PythonFunctionGenerator {
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Dispatcher " + function.getName() + " must have at least one enumeration input"));
 
-        String enumParam = enumInput.getName();
+        String enumParam = RuneToPythonMapper.mangleName(enumInput.getName());
         String arguments = function.getInputs().stream()
-                .map((Attribute input) -> input.getName())
+                .map((Attribute input) -> RuneToPythonMapper.mangleName(input.getName()))
                 .collect(Collectors.joining(", "));
 
         List<com.regnosys.rosetta.rosetta.simple.FunctionDispatch> specializations = getSortedSpecializations(function);
@@ -380,7 +381,7 @@ public final class PythonFunctionGenerator {
         writer.indent();
         if (isCodeImplementation) {
              writer.appendLine(generateNativeFunctionCall(function, context));
-             writer.appendLine("return " + function.getOutput().getName());
+             writer.appendLine("return " + RuneToPythonMapper.mangleName(function.getOutput().getName()));
         } else {
              writer.appendLine("raise _builtins.ValueError(f\"Enum value {" + enumParam + "} not implemented for " + function.getName() + "\")");
         }
@@ -410,10 +411,10 @@ public final class PythonFunctionGenerator {
     }
 
     private String generateNativeFunctionCall(Function function, PythonCodeGeneratorContext context) {
-        String outputName = function.getOutput().getName();
+        String outputName = RuneToPythonMapper.mangleName(function.getOutput().getName());
         String qualifiedName = context.getRuneQualifiedName(function);
         String arguments = function.getInputs().stream()
-                .map((Attribute input) -> input.getName())
+                .map((Attribute input) -> RuneToPythonMapper.mangleName(input.getName()))
                 .collect(Collectors.joining(", "));
 
         return String.format("%s = rune_execute_native('%s'%s)",
@@ -440,7 +441,7 @@ public final class PythonFunctionGenerator {
                             input.getCard().getInf(),
                             input.getCard().getSup(),
                             true);
-                    return input.getName() + ": " + formattedType;
+                    return RuneToPythonMapper.mangleName(input.getName()) + ": " + formattedType;
                 })
                 .collect(Collectors.joining(", "));
 
@@ -491,8 +492,9 @@ public final class PythonFunctionGenerator {
         Attribute output = rosettaFunctionExtensions.getOutput(function);
         if (output != null) {
             PythonCodeWriter writer = new PythonCodeWriter();
+            String outputName = RuneToPythonMapper.mangleName(output.getName());
             if (function.getOperations().isEmpty() && function.getShortcuts().isEmpty() && !isCodeImplementation) {
-                writer.appendLine(output.getName() + " = rune_resolve_attr(self, \"" + output.getName() + "\")");
+                writer.appendLine(outputName + " = rune_resolve_attr(self, \"" + outputName + "\")");
             }
             String postConds = generatePostConditions(function, expressionGenerator);
             if (!postConds.isEmpty()) {
@@ -504,7 +506,7 @@ public final class PythonFunctionGenerator {
                 writer.appendLine("");
             }
 
-            writer.appendLine("return " + output.getName());
+            writer.appendLine("return " + outputName);
             return writer.toString();
         }
         return "";
@@ -531,7 +533,7 @@ public final class PythonFunctionGenerator {
                     1, // Force min=1 for docstrings
                     input.getCard().getSup(),
                     true);
-            writer.appendLine(input.getName() + " : " + paramName);
+            writer.appendLine(RuneToPythonMapper.mangleName(input.getName()) + " : " + paramName);
             if (input.getDefinition() != null) {
                 writer.appendLine(input.getDefinition());
             }
@@ -547,7 +549,7 @@ public final class PythonFunctionGenerator {
                     output.getCard().getSup(),
                     true);
 
-            writer.appendLine(output.getName() + " : " + paramName);
+            writer.appendLine(RuneToPythonMapper.mangleName(output.getName()) + " : " + paramName);
         } else {
             writer.appendLine("No Return");
         }
@@ -726,7 +728,7 @@ public final class PythonFunctionGenerator {
 
             for (Operation operation : function.getOperations()) {
                 AssignPathRoot root = operation.getAssignRoot();
-                String rootName = root.getName();
+                String rootName = RuneToPythonMapper.mangleName(root.getName());
 
                 // 1a. Root initialization on first sight
                 if (!seenRoots.contains(rootName)) {
@@ -785,7 +787,7 @@ public final class PythonFunctionGenerator {
     }
 
     private String generateDottedPath(Segment path) {
-        return String.join(".", getSegmentNames(path));
+        return getSegmentNames(path).stream().map(RuneToPythonMapper::mangleName).collect(Collectors.joining("."));
     }
 
     private String generateSetOperation(
@@ -797,7 +799,7 @@ public final class PythonFunctionGenerator {
         PythonCodeGeneratorContext context
     ) {
         PythonCodeWriter writer = new PythonCodeWriter();
-        String rootName = root.getName();
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
         RosettaType rootType = (root instanceof Attribute attr) ? attr.getTypeCall().getType() : null;
 
         if (rootType instanceof RosettaEnumeration || operation.getPath() == null) {
@@ -867,7 +869,7 @@ public final class PythonFunctionGenerator {
         PythonFunctionGenerationScope scope,
         PythonCodeGeneratorContext context
     ) {
-        String rootName = root.getName();
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
         if (!(root instanceof Attribute rootAttribute) || rootAttribute.getCard().isIsMany()) {
             return;
         }
@@ -883,7 +885,7 @@ public final class PythonFunctionGenerator {
         }
         String currentPath = rootName;
         for (Segment current = path; current.getNext() != null; current = current.getNext()) {
-            currentPath += "." + current.getFeature().getName();
+            currentPath += "." + RuneToPythonMapper.mangleName(current.getFeature().getName());
             if (!(current.getFeature() instanceof Attribute attribute) || attribute.getCard().isIsMany()
                     || !(attribute.getTypeCall().getType() instanceof Data data)) {
                 return;
@@ -917,7 +919,7 @@ public final class PythonFunctionGenerator {
     ) {
         PythonCodeWriter writer = new PythonCodeWriter();
         Attribute attribute = root instanceof Attribute ? (Attribute) root : null;
-        String rootName = root.getName();
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
         RosettaType attributeType = attribute != null ? attribute.getTypeCall().getType() : null;
         if (attributeType == null && attribute != null) {
             throw new RuntimeException("Attribute type is null for " + rootName);
@@ -936,7 +938,7 @@ public final class PythonFunctionGenerator {
                 // placeholder rather than None for an attribute that isn't set.
                 String current = rootName;
                 for (String segment : getSegmentNames(operation.getPath())) {
-                    current = "rune_resolve_attr(" + current + ", \"" + segment + "\")";
+                    current = "rune_resolve_attr(" + current + ", \"" + RuneToPythonMapper.mangleName(segment) + "\")";
                 }
                 writer.appendLine("if " + current + " is None:");
                 writer.indent();
@@ -999,14 +1001,14 @@ public final class PythonFunctionGenerator {
         String currentPath = rootName;
 
         while (current != null) {
-            String attrName = current.getFeature().getName();
+            String attrName = RuneToPythonMapper.mangleName(current.getFeature().getName());
             currentPath += "." + attrName;
 
             if (current.getFeature() instanceof Attribute attribute && !scope.isInitialized(currentPath)) {
                 // Determine if this path element is ever first-touched by an 'add'
                 final Segment capturedCurrent = current;
                 boolean needsPreamble = function.getOperations().stream()
-                    .filter(op -> op.getAssignRoot().getName().equals(rootName) && op.getPath() != null)
+                    .filter(op -> RuneToPythonMapper.mangleName(op.getAssignRoot().getName()).equals(rootName) && op.getPath() != null)
                     .filter(op -> isSamePath(path, op.getPath(), capturedCurrent))
                     .findFirst()
                     .map(op -> op.isAdd() || op.getPath().getNext() != null)

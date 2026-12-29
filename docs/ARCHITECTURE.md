@@ -241,7 +241,7 @@ _builtins.sum(x for x in (myList or []) if x is not None)
 
 If one branch of a conditional, a `switch` or a `default` can have several values, every branch gives a list.
 
-**Names** — a model can use the name of a Python built-in, such as `list` or `str`, for an input or a closure parameter. Generated functions therefore call built-ins through `_builtins`.
+**Names** — a model can use the name of a Python built-in, such as `list` or `str`, for an input or a closure parameter. Generated functions therefore call built-ins through `_builtins`. A name that is a Python keyword, such as `class` or `type`, or that starts with `_`, gets the prefix `rune_attr_` wherever the generated code declares it, assigns to it or looks it up: `RuneToPythonMapper.mangleName` adds it. The runtime's `rune_resolve_attr` adds it too, but only for a keyword of the Python version that is running, and `type` is one only from Python 3.12.
 
 **Aliases** — each alias of a function is a function without parameters, `_alias_<name>`, which is evaluated only where it is used. The value is kept for the rest of the call unless the alias uses the output.
 
