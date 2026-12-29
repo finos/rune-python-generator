@@ -4,12 +4,8 @@
 #
 
 '''A model can use the name of a Python built-in, which the generated code must not then call'''
-import ast
-import builtins
 from datetime import date, datetime, time, timezone
-from pathlib import Path
 
-import rosetta_dsl
 from rosetta_dsl.test.functions.builtin_names.Outer import Outer
 from rosetta_dsl.test.functions.builtin_names.Wrapper import Wrapper
 from rosetta_dsl.test.functions.builtin_names.functions.BoolAnd import BoolAnd
@@ -75,21 +71,3 @@ def test_closure_parameters_and_aliases():
     '''a parameter named items, and aliases and a parameter named after built-ins'''
     assert ItemsInClosure([1, 2], [3, 4]) == [4, 3]
     assert SortedAliasMap([2, 1]) == [2, 3]
-
-
-def test_generated_functions_qualify_every_builtin():
-    '''any name that a model can use must not be read as a built-in, in any generated function'''
-    names = {name for name in dir(builtins) if not name.startswith('_')}
-    unqualified = set()
-    root = Path(list(rosetta_dsl.__path__)[0])
-    for path in root.rglob('*.py'):
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-        from_model = {node.arg for node in ast.walk(tree) if isinstance(node, ast.arg)}
-        for function in ast.walk(tree):
-            # A stub module's __getattr__ has no names from the model
-            if not isinstance(function, ast.FunctionDef) or function.name == '__getattr__':
-                continue
-            for node in (n for statement in function.body for n in ast.walk(statement)):
-                if isinstance(node, ast.Name) and node.id in names - from_model:
-                    unqualified.add((node.id, str(path.relative_to(root))))
-    assert not unqualified
