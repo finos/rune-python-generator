@@ -85,7 +85,10 @@ public final class RuneToPythonMapper {
             "datetime.date", "datetime.time", "time", "bool");
 
     /**
-     * Check if the attribute is a Python keyword or starts with an underscore.
+     * The Python name for a name in the model: a Python keyword, or a name that starts with an
+     * underscore, gets a prefix. Generated code also looks attributes up by this name. The runtime
+     * adds the prefix too, but its keywords are those of the Python version that is running, and
+     * {@code type} is one only from Python 3.12.
      *
      * @param attrib the attribute name
      * @return the mangled name

@@ -1,0 +1,103 @@
+namespace rosetta_dsl.test.expressions.record_constructor : <"generate Python unit tests from Rosetta.">
+
+// date, dateTime and zonedDateTime are record types, which a constructor builds from their parts.
+
+func MakeDate:
+    inputs:
+        y int (0..1)
+        m int (0..1)
+        d int (0..1)
+    output:
+        result date (0..1)
+    set result: date { year: y, month: m, day: d }
+
+func FirstOfMonth: <"The parts can be expressions.">
+    inputs:
+        d date (1..1)
+    output:
+        result date (1..1)
+    set result: date { day: 1, month: d -> month, year: d -> year }
+
+func MakeDateTime:
+    inputs:
+        d date (0..1)
+        t time (0..1)
+    output:
+        result dateTime (0..1)
+    set result: dateTime { date: d, time: t }
+
+func MakeUtc:
+    inputs:
+        d date (1..1)
+        t time (1..1)
+    output:
+        result zonedDateTime (1..1)
+    set result: zonedDateTime { date: d, time: t, timezone: "Z" }
+
+func MakeZoned:
+    inputs:
+        d date (0..1)
+        t time (0..1)
+        zone string (0..1)
+    output:
+        result zonedDateTime (0..1)
+    set result: zonedDateTime { date: d, time: t, timezone: zone }
+
+func MakeDates: <"An absent date is left out of a list.">
+    inputs:
+        y int (0..1)
+    output:
+        result date (0..*)
+    set result: [date { year: y, month: 1, day: 2 }, date { year: 2027, month: 3, day: 4 }]
+
+func YearStarts: <"A record can be constructed in a closure.">
+    inputs:
+        years int (0..*)
+    output:
+        result date (0..*)
+    add result: years extract y [ date { year: y, month: 1, day: 1 } ]
+
+type Event:
+    on date (1..1)
+
+    condition After2020:
+        on > date { year: 2020, month: 12, day: 31 }
+
+type Schedule:
+    day date (0..1)
+    local dateTime (0..1)
+    zoned zonedDateTime (0..1)
+
+func MakeSchedule: <"Constructed records can be serialized.">
+    inputs:
+        d date (1..1)
+        t time (1..1)
+        zone string (0..1)
+    output:
+        result Schedule (1..1)
+    set result: Schedule {
+        day: date { year: d -> year, month: d -> month, day: 1 },
+        local: dateTime { date: d, time: t },
+        zoned: zonedDateTime { date: d, time: t, timezone: zone }
+    }
+
+func MakeZonedDates: <"A zonedDateTime can be constructed inside a list literal.">
+    inputs:
+        d date (1..1)
+        t time (1..1)
+        zone string (0..1)
+    output:
+        result zonedDateTime (0..*)
+    set result: [zonedDateTime { date: d, time: t, timezone: zone }, zonedDateTime { date: d, time: t, timezone: "Z" }]
+
+func ZonedStarts: <"A zonedDateTime can be constructed in a closure whose result is used by another.">
+    inputs:
+        days date (0..*)
+        t time (1..1)
+        zone string (1..1)
+    output:
+        result zonedDateTime (0..*)
+    set result:
+        days
+            extract d [ zonedDateTime { date: d, time: t, timezone: zone } ]
+            then filter [ item exists ]

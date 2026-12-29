@@ -1,0 +1,16 @@
+namespace rosetta_dsl.test.conditions.closure_scope : <"In a type condition, a closure with a named parameter reads the type's attributes from the object, not from the parameter.">
+
+type ScopeItem:
+    value int (1..1)
+
+type FilterScope:
+    items ScopeItem (1..*)
+    target int (1..1)
+    condition OneItemMatchesTarget:
+        (items filter i [i -> value = target] then count) = 1
+
+type ExtractScope:
+    items ScopeItem (1..*)
+    target int (1..1)
+    condition AnyItemMatchesTarget:
+        (items extract i [i -> value = target]) any = True

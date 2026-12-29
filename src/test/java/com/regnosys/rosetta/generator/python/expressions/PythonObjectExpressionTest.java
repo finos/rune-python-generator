@@ -56,7 +56,7 @@ public class PythonObjectExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
                 "f: Annotated[Foo, Foo.serializer(), Foo.validator()] = Field(..., description='')");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "return rune_all_elements(rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
+                "_result = rune_all_elements(rune_resolve_attr(self, \"f\"), \"=\", Foo(a=1, b=2))");
     }
 
     // -------------------------------------------------------------------------
@@ -130,9 +130,12 @@ public class PythonObjectExpressionTest {
 
                     val = rune_cow(val)
 
+                    @functools.cache
+                    def _alias_MyShortcut():
+                        return (lambda _left, _right: None if _left is None or _right is None else _left + _right)(rune_resolve_attr(self, "val"), 5)
 
-                    MyShortcut = (rune_resolve_attr(self, "val") + 5)
-                    result = (rune_resolve_attr(self, "MyShortcut") * 2)
+
+                    result = (lambda _left, _right: None if _left is None or _right is None else _left * _right)(_alias_MyShortcut(), 2)
 
 
                     return result""");
@@ -226,6 +229,35 @@ public class PythonObjectExpressionTest {
                 set result:
                     IntList { items: inp }
             """,
-            "IntList(items=[rune_resolve_attr(self, \"inp\")])");
+            "IntList(items=[x for x in rune_flatten_list([rune_resolve_attr(self, \"inp\")]) if x is not None])");
+    }
+
+    /**
+     * Rune's record types are constructed as Python dates and datetimes, and are absent when any
+     * part is (#385).
+     */
+    @Test
+    public void testRecordConstructors() {
+        String generated = testUtils.generatePythonFromString("""
+                func Call:
+                    inputs:
+                        d date (1..1)
+                        t time (1..1)
+                    output:
+                        result zonedDateTime (1..1)
+                    alias firstDay: date { day: 1, month: d -> month, year: d -> year }
+                    alias local: dateTime { date: d, time: t }
+                    set result: zonedDateTime { date: firstDay, time: t, timezone: "Z" }
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        // The parts are passed in the order Python needs, not the order they are written in
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "return (lambda _year, _month, _day: None if None in (_year, _month, _day) else _datetime.date(_year, _month, _day))("
+                        + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"year\")), "
+                        + "rune_unwrap(rune_resolve_attr(rune_resolve_attr(self, \"d\"), \"month\")), rune_unwrap(1))");
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "return (lambda _date, _time: None if None in (_date, _time) else _datetime.datetime.combine(_date, _time))(");
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "result = (lambda _date, _time, _timezone: None if None in (_date, _time, _timezone) else ");
+        testUtils.assertGeneratedDoesNotContain(generated, "zonedDateTime(");
     }
 }

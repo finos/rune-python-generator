@@ -1,0 +1,77 @@
+namespace rosetta_dsl.test.functions.alias_evaluation : <"An alias stands for its expression, so it is evaluated only where it is used.">
+
+func GuardedInCondition:
+    inputs:
+        x number (1..1)
+    output:
+        result number (1..1)
+    alias reciprocal: 1 / x
+    condition Check:
+        if x <> 0 then reciprocal < 10
+    set result: x
+
+func GuardedInResult:
+    inputs:
+        x number (1..1)
+    output:
+        result number (0..1)
+    alias reciprocal: 1 / x
+    set result: if x <> 0 then reciprocal
+
+func GuardedInPostCondition:
+    inputs:
+        x number (1..1)
+    output:
+        result number (1..1)
+    alias reciprocal: 1 / x
+    set result: x
+    post-condition Check:
+        if x <> 0 then reciprocal < 10
+
+func NotUsed:
+    inputs:
+        x number (1..1)
+    output:
+        result number (1..1)
+    alias reciprocal: 1 / x
+    set result: x
+
+func DeclaredLater:
+    inputs:
+        x number (1..1)
+    output:
+        result number (1..1)
+    alias doubled: next * 2
+    alias next: x + 1
+    condition Check:
+        doubled > 0
+    set result: doubled
+
+func InClosure:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    alias size: values count
+    set result: values extract [ item + size ]
+
+func OfTheOutput:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    alias size: result count
+    alias next: size + 100
+    add result: values
+    add result: next
+    add result: next
+
+func AddedToAfterSet:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    alias kept: values
+    set result: kept
+    add result: 5
+    add result: kept

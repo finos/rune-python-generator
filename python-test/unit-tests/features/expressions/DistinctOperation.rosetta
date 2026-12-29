@@ -1,0 +1,80 @@
+namespace rosetta_dsl.test.expressions.distinct_operation : <"generate Python unit tests from Rosetta.">
+
+enum Size:
+    Small
+    Large
+
+type Identifier:
+    value string (1..1)
+
+type Owner:
+    identifier Identifier (1..1)
+
+type UniqueIdentifiers:
+    identifiers Identifier (0..*)
+    condition TwoDifferent:
+        identifiers distinct count = 2
+
+func CountDistinct:
+    inputs:
+        identifiers Identifier (0..*)
+    output:
+        result int (1..1)
+    set result:
+        identifiers then distinct then count
+
+func DistinctIdentifiers:
+    inputs:
+        identifiers Identifier (0..*)
+    output:
+        result Identifier (0..*)
+    add result:
+        identifiers distinct
+
+func DistinctOwned:
+    inputs:
+        owners Owner (0..*)
+    output:
+        result Identifier (0..*)
+    add result:
+        owners -> identifier distinct
+
+func AddDistinctNames:
+    inputs:
+        names string (0..*)
+    output:
+        result string (0..*)
+    add result:
+        names then distinct
+
+func SetDistinctNames:
+    inputs:
+        names string (0..*)
+    output:
+        result string (0..*)
+    set result:
+        names distinct
+
+func LastDistinctName:
+    inputs:
+        names string (0..*)
+    output:
+        result string (0..1)
+    set result:
+        names distinct last
+
+func DistinctNumbers:
+    inputs:
+        numbers number (0..*)
+    output:
+        result number (0..*)
+    add result:
+        numbers distinct
+
+func DistinctSizes:
+    inputs:
+        sizes Size (0..*)
+    output:
+        result Size (0..*)
+    add result:
+        sizes distinct

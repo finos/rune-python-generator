@@ -1,0 +1,103 @@
+namespace rosetta_dsl.test.functions.list_output : <"An output with several values is a list, which is empty when there is nothing to return.">
+
+type Box:
+    size int (0..1)
+    items int (0..*)
+    inner Box (0..1)
+
+func SetInput:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values
+
+func SetDistinct:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values distinct
+
+func SetWithoutElse:
+    inputs:
+        take boolean (1..1)
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: if take then values
+
+func SetWithoutElseThenAdd:
+    inputs:
+        take boolean (1..1)
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: if take then values
+    add result: 5
+
+func AddInput:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    add result: values
+
+func AddDistinct:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    add result: values distinct
+
+func AddWithoutElse:
+    inputs:
+        take boolean (1..1)
+        values int (0..*)
+    output:
+        result int (0..*)
+    add result: if take then values
+
+func AddTwice:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values
+    add result: 5
+    add result: values
+
+func AddItemsUsingOutput:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    add result: values
+    add result: values filter [ item < result count ]
+
+func PostConditionUsesOutput:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values extract [ item + 1 ]
+    post-condition NoneAbove:
+        (values filter [ item >= result max ] then count) = 0
+
+func AddToCopiedAttribute:
+    inputs:
+        before Box (0..1)
+    output:
+        result Box (1..1)
+    set result: before
+    add result -> items: 5
+    set result -> size: before -> items count
+
+func AddToCopiedPath:
+    inputs:
+        before Box (0..1)
+    output:
+        result Box (1..1)
+    set result -> inner: before -> inner
+    add result -> inner -> items: 5
+    set result -> size: before -> inner -> items count

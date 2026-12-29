@@ -1,0 +1,126 @@
+namespace rosetta_dsl.test.functions.dispatch_import : <"generate Python unit tests from Rosetta.">
+
+// Each function or type below that a dispatch case uses is used only inside that case, so the
+// module needs an import that the main function alone does not show.
+
+enum Convention:
+    Actual
+    Fixed
+
+func Difference:
+    inputs:
+        start int (1..1)
+        end int (1..1)
+    output:
+        result int (1..1)
+    set result: end - start
+
+func Fraction:
+    inputs:
+        convention Convention (1..1)
+        start int (1..1)
+        end int (1..1)
+    output:
+        result number (1..1)
+
+func Fraction(convention: Convention -> Actual):
+    alias days: Difference(start, end)
+    set result: days / 360
+
+func Fraction(convention: Convention -> Fixed):
+    set result: 1.0
+
+enum Usage:
+    InOperation
+    InCondition
+    InPostCondition
+
+func AddTen:
+    inputs:
+        n int (1..1)
+    output:
+        result int (1..1)
+    set result: n + 10
+
+func IsPositive:
+    inputs:
+        n int (1..1)
+    output:
+        result boolean (1..1)
+    set result: n > 0
+
+func IsSmall:
+    inputs:
+        n int (1..1)
+    output:
+        result boolean (1..1)
+    set result: n < 100
+
+func Use:
+    inputs:
+        usage Usage (1..1)
+        n int (1..1)
+    output:
+        result int (1..1)
+
+func Use(usage: Usage -> InOperation):
+    set result: AddTen(n)
+
+func Use(usage: Usage -> InCondition):
+    condition Positive:
+        IsPositive(n)
+    set result: n
+
+func Use(usage: Usage -> InPostCondition):
+    set result: n
+    post-condition Small:
+        IsSmall(result)
+
+type PathInner:
+    value int (1..1)
+
+type ConstructedInner:
+    value int (1..1)
+
+type Outer:
+    pathInner PathInner (0..1)
+    constructedInner ConstructedInner (0..1)
+
+enum Construction:
+    ByPath
+    ByConstructor
+
+func Build:
+    inputs:
+        construction Construction (1..1)
+        n int (1..1)
+    output:
+        result Outer (1..1)
+
+func Build(construction: Construction -> ByPath):
+    set result -> pathInner -> value: n
+
+func Build(construction: Construction -> ByConstructor):
+    set result: Outer { constructedInner: ConstructedInner { value: n }, ... }
+
+// Halve's Actual case and Repeat call each other, so the import must be inside the case
+
+func Halve:
+    inputs:
+        convention Convention (1..1)
+        n int (1..1)
+    output:
+        result int (1..1)
+
+func Halve(convention: Convention -> Actual):
+    set result: Repeat(n - 2) + 1
+
+func Halve(convention: Convention -> Fixed):
+    set result: 0
+
+func Repeat:
+    inputs:
+        n int (1..1)
+    output:
+        result int (1..1)
+    set result: if n <= 0 then 0 else Halve(Convention -> Actual, n)

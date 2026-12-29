@@ -144,7 +144,7 @@ public class PythonExistsExpressionTest {
                     bar = rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "field"), "single")
+                    result = (_builtins.sum(1 for x in (rune_resolve_attr(rune_resolve_attr(self, "bar"), "field") or []) if x is not None) == 1)
 
 
                     return result""");
@@ -186,7 +186,7 @@ public class PythonExistsExpressionTest {
                     bar = rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(self, "bar"), "fieldList"), "multiple")
+                    result = (_builtins.sum(1 for x in (rune_resolve_attr(rune_resolve_attr(self, "bar"), "fieldList") or []) if x is not None) > 1)
 
 
                     return result""");
@@ -316,7 +316,7 @@ public class PythonExistsExpressionTest {
                     bar = rune_cow(bar)
 
 
-                    result = rune_attr_exists(rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bar"), "sub"), "field"), "single")
+                    result = (_builtins.sum(1 for x in (rune_resolve_attr(rune_resolve_attr(rune_resolve_attr(self, "bar"), "sub"), "field") or []) if x is not None) == 1)
 
 
                     return result""");

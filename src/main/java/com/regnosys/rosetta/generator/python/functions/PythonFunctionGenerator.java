@@ -30,10 +30,13 @@ import com.regnosys.rosetta.rosetta.RosettaEnumeration;
 import com.regnosys.rosetta.rosetta.RosettaModel;
 import com.regnosys.rosetta.rosetta.RosettaNamed;
 import com.regnosys.rosetta.rosetta.RosettaType;
+import com.regnosys.rosetta.rosetta.expression.RosettaConstructorExpression;
 import com.regnosys.rosetta.rosetta.expression.RosettaExpression;
+import com.regnosys.rosetta.rosetta.expression.RosettaSymbolReference;
 import com.regnosys.rosetta.rosetta.simple.Annotated;
 import com.regnosys.rosetta.rosetta.simple.AssignPathRoot;
 import com.regnosys.rosetta.rosetta.simple.Attribute;
+import com.regnosys.rosetta.rosetta.simple.Condition;
 import com.regnosys.rosetta.rosetta.simple.Data;
 import com.regnosys.rosetta.rosetta.simple.Function;
 import com.regnosys.rosetta.rosetta.simple.Operation;
@@ -42,6 +45,7 @@ import com.regnosys.rosetta.rosetta.simple.ShortcutDeclaration;
 import com.regnosys.rosetta.types.RObjectFactory;
 
 import com.regnosys.rosetta.generator.python.util.PythonDependencyCollector;
+import org.eclipse.xtext.EcoreUtil2;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 
@@ -169,7 +173,10 @@ public final class PythonFunctionGenerator {
         }
 
         // Also collect types from nested assign paths (used in ObjectBuilder initialization preamble)
-        for (Operation operation : function.getOperations()) {
+        List<Operation> operations = withDispatchCases(function).stream()
+                .flatMap(f -> f.getOperations().stream())
+                .toList();
+        for (Operation operation : operations) {
             if (operation.getPath() != null) {
                 Segment segment = operation.getPath();
                 while (segment != null) {
@@ -271,12 +278,17 @@ public final class PythonFunctionGenerator {
         PythonExpressionGenerator expressionGenerator = expressionGeneratorProvider.get();
         expressionGenerator.setContext(context);
         expressionGenerator.setWritingStandaloneFile(isStandalone);
-        expressionGenerator.setFunctionInputs(rosettaFunctionExtensions.getInputs(function));
+        List<Attribute> frameAttributes = new ArrayList<>(rosettaFunctionExtensions.getInputs(function));
+        if (rosettaFunctionExtensions.getOutput(function) != null) {
+            frameAttributes.add(rosettaFunctionExtensions.getOutput(function));
+        }
+        expressionGenerator.setFrameAttributes(frameAttributes);
         expressionGenerator.setCurrentFunction(functionFQN);
 
-        // Generate the body first, so that the imports it needs are known before it is written
+        // Generate the body first, so that the imports it needs are known before it is written.
+        String aliases = generateAliases(getEffectiveShortcuts(function),
+                rosettaFunctionExtensions.getOutput(function), expressionGenerator);
         String conditions = generateConditions(function, expressionGenerator);
-        String aliases = generateAlias(function, expressionGenerator);
         boolean isCodeImplementation = isCodeImplementation(function);
         boolean isDispatcher = rosettaFunctionExtensions.handleAsEnumFunction(function);
         String operations;
@@ -309,13 +321,14 @@ public final class PythonFunctionGenerator {
         Iterable<Attribute> inputs = rosettaFunctionExtensions.getInputs(function);
         if (inputs.iterator().hasNext()) {
             for (Attribute input : inputs) {
-                writer.appendLine(input.getName() + " = rune_cow(" + input.getName() + ")");
+                String inputName = RuneToPythonMapper.mangleName(input.getName());
+                writer.appendLine(inputName + " = rune_cow(" + inputName + ")");
             }
             writer.appendLine("");
         }
 
-        writer.appendBlock(conditions);
         writer.appendBlock(aliases);
+        writer.appendBlock(conditions);
         if (isCodeImplementation && !isDispatcher) {
             writer.appendLine(operations);
         } else {
@@ -341,9 +354,9 @@ public final class PythonFunctionGenerator {
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Dispatcher " + function.getName() + " must have at least one enumeration input"));
 
-        String enumParam = enumInput.getName();
+        String enumParam = RuneToPythonMapper.mangleName(enumInput.getName());
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> RuneToPythonMapper.mangleName(input.getName()))
                 .collect(Collectors.joining(", "));
 
         List<com.regnosys.rosetta.rosetta.simple.FunctionDispatch> specializations = getSortedSpecializations(function);
@@ -368,9 +381,9 @@ public final class PythonFunctionGenerator {
         writer.indent();
         if (isCodeImplementation) {
              writer.appendLine(generateNativeFunctionCall(function, context));
-             writer.appendLine("return " + function.getOutput().getName());
+             writer.appendLine("return " + RuneToPythonMapper.mangleName(function.getOutput().getName()));
         } else {
-             writer.appendLine("raise ValueError(f\"Enum value {" + enumParam + "} not implemented for " + function.getName() + "\")");
+             writer.appendLine("raise _builtins.ValueError(f\"Enum value {" + enumParam + "} not implemented for " + function.getName() + "\")");
         }
         writer.unindent();
         writer.unindent();
@@ -398,10 +411,10 @@ public final class PythonFunctionGenerator {
     }
 
     private String generateNativeFunctionCall(Function function, PythonCodeGeneratorContext context) {
-        String outputName = function.getOutput().getName();
+        String outputName = RuneToPythonMapper.mangleName(function.getOutput().getName());
         String qualifiedName = context.getRuneQualifiedName(function);
         String arguments = function.getInputs().stream()
-                .map(RosettaNamed::getName)
+                .map((Attribute input) -> RuneToPythonMapper.mangleName(input.getName()))
                 .collect(Collectors.joining(", "));
 
         return String.format("%s = rune_execute_native('%s'%s)",
@@ -428,7 +441,7 @@ public final class PythonFunctionGenerator {
                             input.getCard().getInf(),
                             input.getCard().getSup(),
                             true);
-                    return input.getName() + ": " + formattedType;
+                    return RuneToPythonMapper.mangleName(input.getName()) + ": " + formattedType;
                 })
                 .collect(Collectors.joining(", "));
 
@@ -479,8 +492,9 @@ public final class PythonFunctionGenerator {
         Attribute output = rosettaFunctionExtensions.getOutput(function);
         if (output != null) {
             PythonCodeWriter writer = new PythonCodeWriter();
+            String outputName = RuneToPythonMapper.mangleName(output.getName());
             if (function.getOperations().isEmpty() && function.getShortcuts().isEmpty() && !isCodeImplementation) {
-                writer.appendLine(output.getName() + " = rune_resolve_attr(self, \"" + output.getName() + "\")");
+                writer.appendLine(outputName + " = rune_resolve_attr(self, \"" + outputName + "\")");
             }
             String postConds = generatePostConditions(function, expressionGenerator);
             if (!postConds.isEmpty()) {
@@ -492,7 +506,7 @@ public final class PythonFunctionGenerator {
                 writer.appendLine("");
             }
 
-            writer.appendLine("return " + output.getName());
+            writer.appendLine("return " + outputName);
             return writer.toString();
         }
         return "";
@@ -519,7 +533,7 @@ public final class PythonFunctionGenerator {
                     1, // Force min=1 for docstrings
                     input.getCard().getSup(),
                     true);
-            writer.appendLine(input.getName() + " : " + paramName);
+            writer.appendLine(RuneToPythonMapper.mangleName(input.getName()) + " : " + paramName);
             if (input.getDefinition() != null) {
                 writer.appendLine(input.getDefinition());
             }
@@ -535,7 +549,7 @@ public final class PythonFunctionGenerator {
                     output.getCard().getSup(),
                     true);
 
-            writer.appendLine(output.getName() + " : " + paramName);
+            writer.appendLine(RuneToPythonMapper.mangleName(output.getName()) + " : " + paramName);
         } else {
             writer.appendLine("No Return");
         }
@@ -573,27 +587,34 @@ public final class PythonFunctionGenerator {
              namedRoots.add((RosettaNamed) output.getTypeCall().getType());
         }
 
-        // Dispatching enums
-        if (function instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch spec) {
-            if (spec.getValue() != null && spec.getValue().getEnumeration() != null) {
+        for (Function body : withDispatchCases(function)) {
+            // Dispatching enums
+            if (body instanceof com.regnosys.rosetta.rosetta.simple.FunctionDispatch spec
+                    && spec.getValue() != null && spec.getValue().getEnumeration() != null) {
                 namedRoots.add(spec.getValue().getEnumeration());
             }
-        }
-        if (rosettaFunctionExtensions.handleAsEnumFunction(function)) {
-            rosettaFunctionExtensions.getDispatchingFunctions(function).forEach(spec -> {
-                if (spec.getValue() != null && spec.getValue().getEnumeration() != null) {
-                    namedRoots.add(spec.getValue().getEnumeration());
-                }
-            });
-        }
 
-        // Expressions
-        function.getShortcuts().forEach(s -> expressionRoots.add(s.getExpression()));
-        function.getOperations().forEach(o -> expressionRoots.add(o.getExpression()));
-        function.getConditions().forEach(c -> expressionRoots.add(c.getExpression()));
-        function.getPostConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+            // Expressions
+            body.getShortcuts().forEach(s -> expressionRoots.add(s.getExpression()));
+            body.getOperations().forEach(o -> expressionRoots.add(o.getExpression()));
+            body.getConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+            body.getPostConditions().forEach(c -> expressionRoots.add(c.getExpression()));
+        }
 
         return new DependencySet(namedRoots, expressionRoots);
+    }
+
+    /**
+     * The function and, for a dispatcher, its cases. The cases are generated in the dispatcher's
+     * module, so what they refer to is a dependency of the dispatcher.
+     */
+    private List<Function> withDispatchCases(Function function) {
+        List<Function> functions = new ArrayList<>();
+        functions.add(function);
+        if (rosettaFunctionExtensions.handleAsEnumFunction(function)) {
+            functions.addAll(getSortedSpecializations(function));
+        }
+        return functions;
     }
 
     private record DependencySet(List<RosettaNamed> namedRoots, List<RosettaExpression> expressionRoots) {
@@ -602,23 +623,20 @@ public final class PythonFunctionGenerator {
 
     private String generateConditions(Function function, PythonExpressionGenerator expressionGenerator) {
         PythonCodeWriter writer = new PythonCodeWriter();
-        PythonCodeWriter conditionsWriter = new PythonCodeWriter();
-        boolean hasConditions = !function.getConditions().isEmpty();
-        if (hasConditions) {
+        List<Condition> conditions = function.getConditions();
+        if (!conditions.isEmpty()) {
             writer.appendLine("_pre_registry = {}");
-            conditionsWriter.appendLine("# conditions");
-            conditionsWriter.appendBlock(
-                    expressionGenerator.generateFunctionConditions(function.getConditions(), "_pre_registry"));
-            conditionsWriter.appendLine("# Execute all registered conditions");
-            conditionsWriter.appendLine("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
-            conditionsWriter.appendLine("");
-        } else {
-            conditionsWriter.appendLine("");
         }
         if (!function.getPostConditions().isEmpty()) {
             writer.appendLine("_post_registry = {}");
         }
-        writer.appendBlock(conditionsWriter.toString());
+        if (!conditions.isEmpty()) {
+            writer.appendLine("# conditions");
+            writer.appendBlock(expressionGenerator.generateFunctionConditions(conditions, "_pre_registry"));
+            writer.appendLine("# Execute all registered conditions");
+            writer.appendLine("rune_execute_local_conditions(_pre_registry, 'Pre-condition')");
+        }
+        writer.appendLine("");
         return writer.toString();
     }
 
@@ -635,23 +653,54 @@ public final class PythonFunctionGenerator {
         return "";
     }
 
-    private String generateAlias(Function function,
-        PythonExpressionGenerator expressionGenerator) {
-        return generateAliasFromShortcuts(getEffectiveShortcuts(function), expressionGenerator);
-    }
-
-    private String generateAliasFromShortcuts(List<ShortcutDeclaration> shortcuts,
-        PythonExpressionGenerator expressionGenerator) {
+    /**
+     * Writes each alias as a function without parameters, as the Java generator writes a method.
+     * An alias is therefore evaluated only where it is used, so a condition can guard it, and it
+     * can use an alias declared later. Its value is kept for the rest of the call, except for an
+     * alias of the output, whose value changes as the output is built.
+     */
+    private String generateAliases(List<ShortcutDeclaration> shortcuts, Attribute output,
+            PythonExpressionGenerator expressionGenerator) {
         PythonCodeWriter writer = new PythonCodeWriter();
         for (ShortcutDeclaration shortcut : shortcuts) {
             PythonExpressionGenerator.ExpressionResult result = expressionGenerator.generate(
                     shortcut.getExpression(),
                     PythonExpressionScope.of("self"));
-
+            if (!usesOutput(shortcut, output)) {
+                writer.appendLine("@functools.cache");
+            }
+            writer.appendLine("def " + PythonExpressionGenerator.aliasFunctionName(shortcut.getName()) + "():");
+            writer.indent();
             appendCompanionBlocks(writer, result.companionBlocks());
-            writer.appendLine(shortcut.getName() + " = " + result.expression());
+            writer.appendLine("return " + result.expression());
+            writer.unindent();
+            writer.appendLine("");
         }
         return writer.toString();
+    }
+
+    /**
+     * Whether an alias uses the function's output, directly or through another alias.
+     */
+    private boolean usesOutput(ShortcutDeclaration shortcut, Attribute output) {
+        Set<ShortcutDeclaration> visited = new HashSet<>();
+        List<ShortcutDeclaration> pending = new ArrayList<>(List.of(shortcut));
+        while (!pending.isEmpty()) {
+            ShortcutDeclaration current = pending.remove(pending.size() - 1);
+            if (!visited.add(current)) {
+                continue;
+            }
+            for (RosettaSymbolReference reference
+                    : EcoreUtil2.eAllOfType(current.getExpression(), RosettaSymbolReference.class)) {
+                if (reference.getSymbol() == output) {
+                    return true;
+                }
+                if (reference.getSymbol() instanceof ShortcutDeclaration used) {
+                    pending.add(used);
+                }
+            }
+        }
+        return false;
     }
 
     private List<ShortcutDeclaration> getEffectiveShortcuts(Function function) {
@@ -679,7 +728,7 @@ public final class PythonFunctionGenerator {
 
             for (Operation operation : function.getOperations()) {
                 AssignPathRoot root = operation.getAssignRoot();
-                String rootName = root.getName();
+                String rootName = RuneToPythonMapper.mangleName(root.getName());
 
                 // 1a. Root initialization on first sight
                 if (!seenRoots.contains(rootName)) {
@@ -726,9 +775,9 @@ public final class PythonFunctionGenerator {
 
                 String expression = result.expression();
                 if (operation.isAdd()) {
-                    writer.appendBlock(generateAddOperation(root, operation, expression, scope, context));
+                    writer.appendBlock(generateAddOperation(root, operation, expression, scope, expressionGenerator, context));
                 } else {
-                    writer.appendBlock(generateSetOperation(root, operation, expression, scope, context));
+                    writer.appendBlock(generateSetOperation(root, operation, expression, scope, expressionGenerator, context));
                 }
             }
             // ObjectBuilder import is already included in createImports()
@@ -738,7 +787,7 @@ public final class PythonFunctionGenerator {
     }
 
     private String generateDottedPath(Segment path) {
-        return String.join(".", getSegmentNames(path));
+        return getSegmentNames(path).stream().map(RuneToPythonMapper::mangleName).collect(Collectors.joining("."));
     }
 
     private String generateSetOperation(
@@ -746,22 +795,23 @@ public final class PythonFunctionGenerator {
         Operation operation,
         String expression,
         PythonFunctionGenerationScope scope,
+        PythonExpressionGenerator expressionGenerator,
         PythonCodeGeneratorContext context
     ) {
         PythonCodeWriter writer = new PythonCodeWriter();
-        String rootName = root.getName();
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
         RosettaType rootType = (root instanceof Attribute attr) ? attr.getTypeCall().getType() : null;
 
         if (rootType instanceof RosettaEnumeration || operation.getPath() == null) {
-            if (operation.getPath() == null && root instanceof Attribute attr && attr.getCard().isIsMany()
-                    && !cardinalityProvider.isMulti(operation.getExpression())) {
-                // A multi-valued output must be a list even when set from a single value. The value
-                // is still checked at runtime, because some single-valued expressions give a list.
-                expression = "(lambda v: [] if v is None else (v if isinstance(rune_unwrap(v), list) else [v]))("
-                        + expression + ")";
+            if (operation.getPath() == null && root instanceof Attribute attr && attr.getCard().isIsMany()) {
+                // An output with several values is always a list, which is empty if the value is absent
+                expression = expressionGenerator.orEmptyList(
+                        expressionGenerator.generateListValue(operation.getExpression(), expression));
             }
+            expression = copyIfChangedLater(operation, expression);
             writer.appendLine(rootName + " = " + expression);
             scope.markInitialized(rootName);
+            scope.markAssignedWhole(rootName, !(operation.getExpression() instanceof RosettaConstructorExpression));
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (rootType != null) {
@@ -773,9 +823,83 @@ public final class PythonFunctionGenerator {
                 }
             }
 
-            writer.appendLine(rootName + "." + generateDottedPath(operation.getPath()) + " = " + expression);
+            ensurePathExists(root, operation.getPath(), writer, scope, context);
+            String target = rootName + "." + generateDottedPath(operation.getPath());
+            if (isMany(operation)) {
+                expression = expressionGenerator.generateListValue(operation.getExpression(), expression);
+            }
+            writer.appendLine(target + " = " + copyIfChangedLater(operation, expression));
+            scope.forgetFrom(target);
         }
         return writer.toString();
+    }
+
+    /**
+     * If a later operation changes part of the value that this one sets, gives a copy-on-write copy
+     * of the value. Otherwise the change would also be seen in the input or alias it came from.
+     */
+    private String copyIfChangedLater(Operation operation, String expression) {
+        if (operation.getExpression() instanceof RosettaConstructorExpression
+                || PythonExpressionGenerator.isAlwaysList(expression)) {
+            // The value is new, so nothing else can have it
+            return expression;
+        }
+        List<String> path = getSegmentNames(operation.getPath());
+        List<Operation> operations = ((Function) operation.eContainer()).getOperations();
+        boolean isChangedLater = operations.subList(operations.indexOf(operation) + 1, operations.size()).stream()
+                .filter(later -> later.getAssignRoot() == operation.getAssignRoot())
+                .anyMatch(later -> {
+                    List<String> laterPath = getSegmentNames(later.getPath());
+                    boolean isBelow = laterPath.size() > path.size() && laterPath.subList(0, path.size()).equals(path);
+                    return isBelow || (later.isAdd() && laterPath.equals(path));
+                });
+        return isChangedLater ? "rune_cow(rune_unwrap(" + expression + "))" : expression;
+    }
+
+    /**
+     * Writes code that creates each absent object on a set or add path before the path is
+     * written, as Java's builders do with getOrCreate. After a whole-object set, the output
+     * itself may be absent and becomes an ObjectBuilder; an absent object below it is created
+     * without validation, so that the rest of the function can complete it.
+     */
+    private void ensurePathExists(
+        AssignPathRoot root,
+        Segment path,
+        PythonCodeWriter writer,
+        PythonFunctionGenerationScope scope,
+        PythonCodeGeneratorContext context
+    ) {
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
+        if (!(root instanceof Attribute rootAttribute) || rootAttribute.getCard().isIsMany()) {
+            return;
+        }
+        if (scope.isAssignedWhole(rootName)) {
+            if (rootAttribute.getTypeCall().getType() instanceof Data data) {
+                String typeName = getTypeNameForContext(data, context, scope.isStandalone());
+                writer.appendLine("if " + rootName + " is None:");
+                writer.indent();
+                writer.appendLine(rootName + " = ObjectBuilder(" + typeName + ")");
+                writer.unindent();
+            }
+            scope.clearAssignedWhole(rootName);
+        }
+        String currentPath = rootName;
+        for (Segment current = path; current.getNext() != null; current = current.getNext()) {
+            currentPath += "." + RuneToPythonMapper.mangleName(current.getFeature().getName());
+            if (!(current.getFeature() instanceof Attribute attribute) || attribute.getCard().isIsMany()
+                    || !(attribute.getTypeCall().getType() instanceof Data data)) {
+                return;
+            }
+            if (!scope.isInitialized(currentPath)) {
+                String typeName = getTypeNameForContext(data, context, scope.isStandalone());
+                writer.appendLine("if " + currentPath + " is None:");
+                writer.indent();
+                writer.appendLine(currentPath + " = " + typeName + ".model_construct(**_builtins.dict.fromkeys("
+                        + typeName + ".model_fields))");
+                writer.unindent();
+                scope.markInitialized(currentPath);
+            }
+        }
     }
 
     private void appendCompanionBlocks(PythonCodeWriter writer, List<String> blocks) {
@@ -790,21 +914,41 @@ public final class PythonFunctionGenerator {
         Operation operation,
         String expression,
         PythonFunctionGenerationScope scope,
+        PythonExpressionGenerator expressionGenerator,
         PythonCodeGeneratorContext context
     ) {
         PythonCodeWriter writer = new PythonCodeWriter();
         Attribute attribute = root instanceof Attribute ? (Attribute) root : null;
-        String rootName = root.getName();
+        String rootName = RuneToPythonMapper.mangleName(root.getName());
         RosettaType attributeType = attribute != null ? attribute.getTypeCall().getType() : null;
         if (attributeType == null && attribute != null) {
             throw new RuntimeException("Attribute type is null for " + rootName);
         }
 
-        if (attributeType instanceof RosettaEnumeration) {
-            writer.appendLine(rootName + ".extend(" + expression + ")");
-        } else if (isMany(operation)) {
+        if (isMany(operation)) {
             String path = (operation.getPath() == null) ? "" : "." + generateDottedPath(operation.getPath());
-            writer.appendLine("rune_add_to_list(" + rootName + path + ", " + expression + ")");
+            String target = rootName + path;
+            if (operation.getPath() != null) {
+                ensurePathExists(root, operation.getPath(), writer, scope, context);
+            }
+            if (operation.getPath() != null && !scope.isInitialized(target)) {
+                // The preamble creates the list only for a new output. After a whole-object set,
+                // the list may be absent; add creates it, as Java's builders do.
+                // The list is read with rune_resolve_attr, because an ObjectBuilder gives a
+                // placeholder rather than None for an attribute that isn't set.
+                String current = rootName;
+                for (String segment : getSegmentNames(operation.getPath())) {
+                    current = "rune_resolve_attr(" + current + ", \"" + RuneToPythonMapper.mangleName(segment) + "\")";
+                }
+                writer.appendLine("if " + current + " is None:");
+                writer.indent();
+                writer.appendLine(target + " = rune_cow([])");
+                writer.unindent();
+            }
+            // Adding an absent list adds nothing
+            String added = cardinalityProvider.isMulti(operation.getExpression())
+                    ? expressionGenerator.orEmptyList(expression) : expression;
+            writer.appendLine("rune_add_to_list(" + target + ", " + added + ")");
         } else {
             if (!scope.isInitialized(rootName)) {
                 if (operation.getPath() != null) {
@@ -821,8 +965,13 @@ public final class PythonFunctionGenerator {
             } else {
                 if (operation.getPath() == null) {
                     writer.appendLine(rootName + " = " + expression);
+                    scope.markAssignedWhole(rootName,
+                            !(operation.getExpression() instanceof RosettaConstructorExpression));
                 } else {
-                    writer.appendLine(rootName + "." + generateDottedPath(operation.getPath()) + " = " + expression);
+                    ensurePathExists(root, operation.getPath(), writer, scope, context);
+                    String target = rootName + "." + generateDottedPath(operation.getPath());
+                    writer.appendLine(target + " = " + expression);
+                    scope.forgetFrom(target);
                 }
             }
         }
@@ -852,14 +1001,14 @@ public final class PythonFunctionGenerator {
         String currentPath = rootName;
 
         while (current != null) {
-            String attrName = current.getFeature().getName();
+            String attrName = RuneToPythonMapper.mangleName(current.getFeature().getName());
             currentPath += "." + attrName;
 
             if (current.getFeature() instanceof Attribute attribute && !scope.isInitialized(currentPath)) {
                 // Determine if this path element is ever first-touched by an 'add'
                 final Segment capturedCurrent = current;
                 boolean needsPreamble = function.getOperations().stream()
-                    .filter(op -> op.getAssignRoot().getName().equals(rootName) && op.getPath() != null)
+                    .filter(op -> RuneToPythonMapper.mangleName(op.getAssignRoot().getName()).equals(rootName) && op.getPath() != null)
                     .filter(op -> isSamePath(path, op.getPath(), capturedCurrent))
                     .findFirst()
                     .map(op -> op.isAdd() || op.getPath().getNext() != null)
@@ -920,6 +1069,8 @@ public final class PythonFunctionGenerator {
         private final HashSet<String> initializedNames = new HashSet<>();
         /** The set of variable names that are marked as ObjectBuilders. */
         private final HashSet<String> objectBuilderNames = new HashSet<>();
+        /** The outputs last set as a whole, whose value may be absent. */
+        private final HashSet<String> assignedWholeNames = new HashSet<>();
 
         PythonFunctionGenerationScope(boolean standalone) {
             this.standalone = standalone;
@@ -972,6 +1123,50 @@ public final class PythonFunctionGenerator {
          */
         public boolean isObjectBuilder(String name) {
             return objectBuilderNames.contains(name);
+        }
+
+        /**
+         * Records that an output was set as a whole: nothing below it is known to exist, and
+         * unless it was set from a constructor, its value may be absent.
+         *
+         * @param name the output name
+         * @param mayBeAbsent whether the value set may be absent
+         */
+        public void markAssignedWhole(String name, boolean mayBeAbsent) {
+            if (mayBeAbsent) {
+                assignedWholeNames.add(name);
+            } else {
+                assignedWholeNames.remove(name);
+            }
+            initializedNames.removeIf(n -> n.startsWith(name + "."));
+        }
+
+        /**
+         * Checks if an output was set as a whole since its last path operation.
+         *
+         * @param name the output name
+         * @return true if the output may be absent
+         */
+        public boolean isAssignedWhole(String name) {
+            return assignedWholeNames.contains(name);
+        }
+
+        /**
+         * Clears the record that an output was set as a whole.
+         *
+         * @param name the output name
+         */
+        public void clearAssignedWhole(String name) {
+            assignedWholeNames.remove(name);
+        }
+
+        /**
+         * Forgets that a path and the paths below it exist, after the path is set.
+         *
+         * @param path the dotted path
+         */
+        public void forgetFrom(String path) {
+            initializedNames.removeIf(n -> n.equals(path) || n.startsWith(path + "."));
         }
     }
 }

@@ -16,11 +16,6 @@ def test_reduce_op():
 
 
 def test_reduce_op_empty():
-    """Test reduce operation with empty list."""
-    items = []
-    # functools.reduce raises TypeError if the sequence is empty and no initial value is provided.
-    try:
-        SumList(items)
-        assert False, "Should have raised TypeError"
-    except TypeError:
-        pass
+    """Test reduce operation with an empty or absent list, which gives nothing."""
+    assert SumList([]) is None
+    assert SumList(None) is None

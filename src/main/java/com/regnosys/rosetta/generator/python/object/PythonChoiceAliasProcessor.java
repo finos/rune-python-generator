@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.regnosys.rosetta.generator.python.util.PythonCodeWriter;
+import com.regnosys.rosetta.generator.python.util.RuneToPythonMapper;
 import com.regnosys.rosetta.types.RAttribute;
 import com.regnosys.rosetta.types.RChoiceType;
 import com.regnosys.rosetta.types.RDataType;
@@ -96,11 +97,11 @@ public class PythonChoiceAliasProcessor {
                     String resolutionMethod = (deepRefs != null && deepRefs.contains(dfName))
                             ? "rune_resolve_deep_attr"
                             : "rune_resolve_attr";
-                    aliasList.add("(\"" + attribute.getName() + "\", " + resolutionMethod + ")");
+                    aliasList.add("(\"" + RuneToPythonMapper.mangleName(attribute.getName()) + "\", " + resolutionMethod + ")");
                 }
             }
 
-            choiceAliasMap.put("\"" + dfName + "\"", aliasList);
+            choiceAliasMap.put("\"" + RuneToPythonMapper.mangleName(dfName) + "\"", aliasList);
         }
 
         return choiceAliasMap.isEmpty() ? null : choiceAliasMap;
