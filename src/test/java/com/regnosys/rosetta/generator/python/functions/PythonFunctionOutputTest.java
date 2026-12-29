@@ -325,6 +325,62 @@ public class PythonFunctionOutputTest {
     }
 
     /**
+     * Only a change that can be seen in the input or alias a value came from needs a copy. What the
+     * constructors create is new, so replacing or adding to that does not.
+     */
+    @Test
+    public void testChangeAfterNestedConstructorCopiesOnlySharedValue() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Items:
+                    items int (0..*)
+                    child Items (0..1)
+
+                func AddToSharedList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { items: before -> items, ... }, ... }
+                    add result -> child -> items: 5
+
+                func SetBelowSharedObject:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { child: before, ... }, ... }
+                    set result -> child -> child -> items: 5
+
+                func ReplaceSharedList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { items: before -> items, ... }, ... }
+                    set result -> child -> items: 5
+
+                func AddToAbsentList:
+                    inputs:
+                        before Items (1..1)
+                    output:
+                        result Items (1..1)
+                    set result: Items { child: Items { child: before, ... }, ... }
+                    add result -> child -> items: 5
+                """);
+        for (String name : new String[] {"AddToSharedList", "SetBelowSharedObject"}) {
+            testUtils.assertGeneratedContainsExpectedString(
+                    gf.get("src/com/rosetta/test/model/functions/" + name + ".py").toString(),
+                    "result = rune_cow(rune_unwrap(Items(child=Items(");
+        }
+        for (String name : new String[] {"ReplaceSharedList", "AddToAbsentList"}) {
+            testUtils.assertGeneratedContainsExpectedString(
+                    gf.get("src/com/rosetta/test/model/functions/" + name + ".py").toString(),
+                    "result = Items(child=Items(");
+        }
+    }
+
+    /**
      * After a whole-object set from a constructor, the output is present, so only the
      * absent objects below it are created.
      */
