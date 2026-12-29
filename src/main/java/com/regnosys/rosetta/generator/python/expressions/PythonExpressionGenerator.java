@@ -1199,8 +1199,8 @@ public final class PythonExpressionGenerator {
     }
 
     /**
-     * As in Java, the result is false if either operand is absent or an empty list. For the runtime's
-     * {@code rune_contains}, every list contains an empty one.
+     * The result is false if either operand is absent or an empty list, so that missing data never
+     * satisfies the check. For the runtime's {@code rune_contains}, every list contains an empty one.
      */
     private String generateContains(RosettaBinaryOperation expr, PythonExpressionScope scope) {
         String left = orEmptyList(generateListValue(expr.getLeft(), generateExpression(expr.getLeft(), scope)));
