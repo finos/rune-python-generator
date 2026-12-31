@@ -1,0 +1,239 @@
+namespace rosetta_dsl.test.expressions.closure_branch : <"generate Python unit tests from Rosetta.">
+
+// An if or a switch inside a closure uses the closure's parameter in its branches.
+
+enum Kind:
+    Small
+    Big
+
+type Holding:
+    name string (1..1)
+    units int (1..1)
+    kind Kind (0..1)
+
+type Account:
+    holdings Holding (0..*)
+
+func IfNamed:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract h [ if h -> units > 5 then h -> units else 0 ]
+
+func IfImplicit:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract (if item -> units > 5 then item -> units else 0)
+
+func IfWithoutElse:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract h [ if h -> units > 5 then h -> units ]
+
+func IfInConstructor:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result Holding (0..*)
+    add result:
+        holdings extract h [
+            Holding { name: h -> name, units: if h -> units > 5 then h -> units else 0, ... }
+        ]
+
+func IfNested:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract h [
+            if h -> units > 5 then (if h -> units > 7 then h -> units else 7) else h -> units * 10
+        ]
+
+func IfInNestedClosures: <"The inner branch uses the parameters of both closures and an input.">
+    inputs:
+        accounts Account (0..*)
+        limit int (1..1)
+    output:
+        result int (0..*)
+    add result:
+        accounts
+            extract a [
+                a -> holdings
+                    extract h [ if h -> units > limit then h -> units else a -> holdings count ]
+            ]
+            then flatten
+
+func IfInFilter:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result string (0..*)
+    add result:
+        holdings
+            filter h [ if h -> name = "a" then h -> units > 1 else h -> units > 5 ]
+            then extract name
+
+func IfInThen:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..1)
+    set result:
+        holdings extract units
+            then (if item count > 1 then item sum else 0)
+
+func IfInReduce:
+    inputs:
+        numbers int (0..*)
+    output:
+        result int (0..1)
+    set result:
+        numbers reduce p, q [ if p > q then p else q ]
+
+func IfInSort:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result string (0..*)
+    add result:
+        holdings
+            sort h [ if h -> units > 5 then 0 else h -> units ]
+            then extract name
+
+func IfInMax:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result string (0..1)
+    set result:
+        holdings max h [ if h -> units > 5 then 0 else h -> units ]
+            then extract name
+
+type IfInCondition:
+    limit int (1..1)
+    holdings Holding (0..*)
+
+    condition AllWithinLimit:
+        (holdings filter h [ if h -> name = "a" then h -> units <= limit else True ] then count) = holdings count
+
+func SwitchNamed:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract h [
+            h -> kind switch
+                Small then h -> units,
+                Big then h -> units * 10,
+                default 0
+        ]
+
+func SwitchImplicit:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract (
+            item -> name switch
+                "a" then item -> units,
+                default item -> units * 10
+        )
+
+func IfInSwitchInClosure:
+    inputs:
+        holdings Holding (0..*)
+    output:
+        result int (0..*)
+    add result:
+        holdings extract h [
+            h -> kind switch
+                Small then (if h -> units > 5 then h -> units else 5),
+                default 0
+        ]
+
+type SwitchInCondition:
+    name string (1..1)
+    holdings Holding (0..*)
+
+    condition OnlyAHasUnits:
+        (holdings filter [
+            item -> name switch
+                "a" then item -> units > 0,
+                default item -> units = 0
+        ] then count) = holdings count
+
+type Animal:
+    legs int (1..1)
+
+type Dog extends Animal:
+    size Kind (1..1)
+    weight int (1..1)
+
+func SwitchInTypeCase: <"The inner switch uses the value matched by the outer one.">
+    inputs:
+        animal Animal (1..1)
+    output:
+        result int (0..1)
+    set result:
+        animal switch
+            Dog then (size switch
+                Small then weight,
+                default weight * 10),
+            default 0
+
+type Cash:
+    amount int (1..1)
+
+type Bond:
+    units int (1..1)
+
+choice Asset:
+    Cash
+    Bond
+
+func CashAmount:
+    inputs:
+        cash Cash (1..1)
+    output:
+        result int (1..1)
+    set result: cash -> amount
+
+func ChoiceSwitchImplicit: <"In a case, item is the matched option and not the closure's item.">
+    inputs:
+        assets Asset (0..*)
+    output:
+        result int (0..*)
+    add result:
+        assets
+            extract
+                item switch
+                    Cash then CashAmount(item),
+                    default 0
+
+type Position:
+    asset Asset (1..1)
+    quantity int (1..1)
+
+func ChoiceSwitchNamed: <"A case can use both the matched option and the closure's parameter.">
+    inputs:
+        positions Position (0..*)
+    output:
+        result int (0..*)
+    add result:
+        positions
+            extract p [
+                p -> asset switch
+                    Cash then CashAmount(item) * p -> quantity,
+                    default p -> quantity
+            ]

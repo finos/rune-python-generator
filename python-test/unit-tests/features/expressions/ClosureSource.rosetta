@@ -1,0 +1,70 @@
+namespace rosetta_dsl.test.expressions.closure_source : <"A closure can use the list it iterates over.">
+
+func FilterNamed:
+    inputs:
+        values int (0..*)
+        threshold int (1..1)
+    output:
+        result int (0..*)
+    set result: values filter v [ v > 0 and values count > threshold ]
+
+func FilterImplicit:
+    inputs:
+        values int (0..*)
+        threshold int (1..1)
+    output:
+        result int (0..*)
+    set result: values filter [ item > 0 and values count > threshold ]
+
+func ExtractNamed:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values extract v [ values count ]
+
+func SortNamed:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..*)
+    set result: values sort v [ if values count > 2 then 0 - v else v ]
+
+func MaxNamed:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..1)
+    set result: values max v [ if values count > 2 then 0 - v else v ]
+
+func MinNamed:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..1)
+    set result: values min v [ if values count > 2 then 0 - v else v ]
+
+func ReduceNamed:
+    inputs:
+        values int (0..*)
+    output:
+        result int (0..1)
+    set result: values reduce a, b [ a + b + values count ]
+
+type Numbers:
+    values int (0..*)
+
+    condition AtLeastTwoPositive:
+        (values filter v [ v > 0 and values count > 1 ] then count) = values count
+
+type Quantity:
+    value int (1..1)
+    unit string (0..1)
+
+func FilterAllUnits: <"In the filter, quantities is the whole list and not the item.">
+    inputs:
+        quantities Quantity (0..*)
+        unit string (1..1)
+    output:
+        result Quantity (0..*)
+    add result: quantities filter quantities -> unit all = unit

@@ -76,7 +76,8 @@ public class PythonFunctionExtensionsTest {
                 @rune_local_condition(_pre_registry)
                 def condition_0_PositiveNearest():
                     item = self
-                    return rune_all_elements(rune_resolve_attr(self, \"nearest\"), \">\", 0)
+                    _result = rune_all_elements(rune_resolve_attr(self, \"nearest\"), \">\", 0)
+                    return True if _result is None else _result
                 # Execute all registered conditions
                 rune_execute_local_conditions(_pre_registry, 'Pre-condition')
 

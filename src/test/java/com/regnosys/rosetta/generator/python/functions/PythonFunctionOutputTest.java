@@ -58,8 +58,7 @@ public class PythonFunctionOutputTest {
                 """);
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetFromSingle.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "result = (lambda v: [] if v is None else (v if isinstance(rune_unwrap(v), list) else [v]))"
-                        + "(rune_resolve_attr(self, \"leaf\"))");
+                "result = [x for x in rune_flatten_list([rune_resolve_attr(self, \"leaf\")]) if x is not None]");
     }
 
     /**
@@ -106,10 +105,11 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/FilterQuantity.py").toString();
-        // Check core logic separately to maintain robustness
+        // Check core logic separately to maintain robustness. As in Java, quantities inside the
+        // filter is the whole input, not the item.
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "filteredQuantities = rune_cow([])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython,
-                "rune_add_to_list(filteredQuantities, rune_filter(rune_resolve_attr(self, \"quantities\"), lambda item: rune_all_elements(rune_resolve_attr(item, \"unit\"), \"=\", rune_resolve_attr(self, \"unit\"))");
+                "rune_add_to_list(filteredQuantities, rune_filter(rune_resolve_attr(self, \"quantities\"), lambda item: (lambda _items, _value: _value is not None and _builtins.len(_items) > 0 and _builtins.all(rune_all_elements(_item, \"=\", _value) for _item in _items))([_item for _item in rune_flatten_list(rune_resolve_attr(rune_resolve_attr(self, \"quantities\"), \"unit\")) if _item is not None], rune_resolve_attr(self, \"unit\")))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return filteredQuantities");
     }
 
@@ -129,9 +129,9 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/MakeIntListWithAlias.py").toString();
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "    def _alias_tempList():\n        return [2, 3]");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = [1]");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"tempList\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, _alias_tempList() or [])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -150,8 +150,8 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/MakeIntListOnlyWithAlias.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"tempList\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "    def _alias_tempList():\n        return [2, 3]");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, _alias_tempList() or [])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
 
@@ -175,7 +175,7 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/AppendToList.py").toString();
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\") or [])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"value\"))");
     }
 
@@ -197,9 +197,9 @@ public class PythonFunctionOutputTest {
                 """);
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/AppendToList.py").toString();
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "tempList = [2, 3]");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "    def _alias_tempList():\n        return [2, 3]");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "result = rune_cow([])");
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\"))");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"list\") or [])");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "rune_add_to_list(result, rune_resolve_attr(self, \"value\"))");
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "return result");
     }
@@ -248,6 +248,74 @@ public class PythonFunctionOutputTest {
 
         String generatedPython = gf.get("src/com/rosetta/test/model/functions/TestListFunction.py").toString();
 
-        testUtils.assertGeneratedContainsExpectedString(generatedPython, "item * rune_resolve_attr(self, \"multiplier\")");
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+            "(lambda _left, _right: None if _left is None or _right is None else _left * _right)(item, rune_resolve_attr(self, \"multiplier\"))");
+    }
+
+    /**
+     * A set on a nested path after a whole-object set creates each absent object on the path.
+     */
+    @Test
+    public void testSetPathAfterWholeSetCreatesAbsentObjects() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Inner:
+                    c int (1..1)
+
+                type Outer:
+                    inner Inner (0..1)
+
+                func SetPathAfterCopy:
+                    inputs:
+                        before Outer (0..1)
+                        v int (1..1)
+                    output:
+                        result Outer (1..1)
+                    set result: before
+                    set result -> inner -> c: v
+                """);
+        String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetPathAfterCopy.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+                """
+                    result = rune_cow(rune_unwrap(rune_resolve_attr(self, "before")))
+                    if result is None:
+                        result = ObjectBuilder(Outer)
+                    if result.inner is None:
+                        result.inner = Inner.model_construct(**_builtins.dict.fromkeys(Inner.model_fields))
+                    result.inner.c = rune_resolve_attr(self, "v")
+                """);
+    }
+
+    /**
+     * After a whole-object set from a constructor, the output is present, so only the
+     * absent objects below it are created.
+     */
+    @Test
+    public void testSetPathAfterConstructorCreatesAbsentObjects() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+                """
+                type Inner:
+                    c int (1..1)
+
+                type Outer:
+                    inner Inner (0..1)
+                    tag int (0..1)
+
+                func SetPathAfterConstructor:
+                    inputs:
+                        v int (1..1)
+                    output:
+                        result Outer (1..1)
+                    set result: Outer { tag: 1, ... }
+                    set result -> inner -> c: v
+                """);
+        String generatedPython = gf.get("src/com/rosetta/test/model/functions/SetPathAfterConstructor.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generatedPython,
+                """
+                    result = Outer(tag=1)
+                    if result.inner is None:
+                        result.inner = Inner.model_construct(**_builtins.dict.fromkeys(Inner.model_fields))
+                    result.inner.c = rune_resolve_attr(self, "v")
+                """);
     }
 }

@@ -91,6 +91,150 @@ public class PythonFunctionDispatchTest {
         testUtils.assertGeneratedContainsExpectedString(generatedPython, "    basis = 365");
     }
 
+    /**
+     * A function called only inside a dispatch case is imported by the generated module (#380).
+     */
+    @Test
+    public void testFunctionsCalledOnlyInDispatchCasesAreImported() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            namespace com.test
+
+            enum Kind:
+                First
+                Second
+
+            func InAlias:
+                inputs: n int (1..1)
+                output: result int (1..1)
+                set result: n + 1
+
+            func InOperation:
+                inputs: n int (1..1)
+                output: result int (1..1)
+                set result: n + 2
+
+            func InCondition:
+                inputs: n int (1..1)
+                output: result boolean (1..1)
+                set result: n > 0
+
+            func InPostCondition:
+                inputs: n int (1..1)
+                output: result boolean (1..1)
+                set result: n > 0
+
+            func Dispatch:
+                inputs:
+                    kind Kind (1..1)
+                    n int (1..1)
+                output:
+                    result int (1..1)
+
+            func Dispatch(kind: Kind -> First):
+                alias a: InAlias(n)
+                condition Pre: InCondition(n)
+                set result: a
+
+            func Dispatch(kind: Kind -> Second):
+                set result: InOperation(n)
+                post-condition Post: InPostCondition(result)
+            """);
+        String generatedPython = gf.get("src/com/test/functions/Dispatch.py").toString();
+
+        for (String name : new String[] {"InAlias", "InOperation", "InCondition", "InPostCondition"}) {
+            testUtils.assertImportAppearsExactlyOnce(generatedPython,
+                "from com.test.functions." + name + " import " + name);
+        }
+    }
+
+    /**
+     * A type used only inside a dispatch case is imported by the generated module (#380).
+     */
+    @Test
+    public void testTypesUsedOnlyInDispatchCasesAreImported() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            namespace com.test
+
+            enum Kind:
+                First
+                Second
+
+            type PathInner:
+                value int (1..1)
+
+            type ConstructedInner:
+                value int (1..1)
+
+            type Outer:
+                pathInner PathInner (0..1)
+                constructedInner ConstructedInner (0..1)
+
+            func Build:
+                inputs:
+                    kind Kind (1..1)
+                    n int (1..1)
+                output:
+                    result Outer (1..1)
+
+            func Build(kind: Kind -> First):
+                set result -> pathInner -> value: n
+
+            func Build(kind: Kind -> Second):
+                set result: Outer { constructedInner: ConstructedInner { value: n }, ... }
+            """);
+        String generatedPython = gf.get("src/com/test/functions/Build.py").toString();
+
+        for (String name : new String[] {"PathInner", "ConstructedInner"}) {
+            testUtils.assertImportAppearsExactlyOnce(generatedPython,
+                "from com.test." + name + " import " + name);
+        }
+    }
+
+    /**
+     * A dispatch case and a function that call each other are in a cycle, so each imports the
+     * other inside the calling function (#380).
+     */
+    @Test
+    public void testDispatchCaseInCycleImportsInsideTheCase() {
+        Map<String, CharSequence> gf = testUtils.generatePythonFromString(
+            """
+            namespace com.test
+
+            enum Kind:
+                First
+                Second
+
+            func Halve:
+                inputs:
+                    kind Kind (1..1)
+                    n int (1..1)
+                output:
+                    result int (1..1)
+
+            func Halve(kind: Kind -> First):
+                set result: Repeat(n - 2) + 1
+
+            func Halve(kind: Kind -> Second):
+                set result: 0
+
+            func Repeat:
+                inputs: n int (1..1)
+                output: result int (1..1)
+                set result: if n <= 0 then 0 else Halve(Kind -> First, n)
+            """);
+        String halve = gf.get("src/com/test/functions/Halve.py").toString();
+        String repeat = gf.get("src/com/test/functions/Repeat.py").toString();
+        String importRepeat = "from com.test.functions.Repeat import Repeat";
+        String importHalve = "from com.test.functions.Halve import Halve";
+
+        testUtils.assertAppearsAfter(halve, "def _Halve_FIRST(", "    " + importRepeat);
+        testUtils.assertGeneratedDoesNotContain(halve, "\n" + importRepeat);
+        testUtils.assertAppearsAfter(repeat, "def Repeat(", "    " + importHalve);
+        testUtils.assertGeneratedDoesNotContain(repeat, "\n" + importHalve);
+    }
+
     // -------------------------------------------------------------------------
     // From PythonFunctionOrderTest
     // -------------------------------------------------------------------------

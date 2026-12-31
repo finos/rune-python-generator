@@ -305,7 +305,7 @@ public final class PythonAttributeProcessor {
             }
         }
         if (!validators.isEmpty()) {
-            keyRefConstraints.put(ra.getName(), new ArrayList<>(validators));
+            keyRefConstraints.put(RuneToPythonMapper.mangleName(ra.getName()), new ArrayList<>(validators));
         }
         // A type with [metadata key] can carry @key and @key:external wherever it is used. The
         // runtime writes them only through the field's serializer, so the field needs the hooks

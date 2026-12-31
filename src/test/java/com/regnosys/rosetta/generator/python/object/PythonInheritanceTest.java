@@ -307,7 +307,8 @@ public class PythonInheritanceTest {
                 @rune_condition
                 def condition_0_ValueExists(self):
                     item = self
-                    return rune_attr_exists(rune_resolve_attr(self, "value"))
+                    _result = rune_attr_exists(rune_resolve_attr(self, "value"))
+                    return True if _result is None else _result
             """);
 
         testUtils.assertBundleContainsExpectedString(model,

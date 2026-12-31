@@ -70,7 +70,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return True
 
-                    return if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -112,7 +113,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return rune_all_elements(rune_resolve_attr(self, "field2"), "=", 1)
 
-                    return if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_attr_exists(rune_resolve_attr(self, "field1")), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -154,7 +156,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return rune_all_elements(rune_resolve_attr(self, "field2"), "=", 5)
 
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     @Test
@@ -196,7 +199,8 @@ public class PythonConditionalExpressionTest {
                     def _else_fn0():
                         return (not rune_attr_exists(rune_resolve_attr(self, "field2")))
 
-                    return if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)""");
+                    _result = if_cond_fn(rune_all_elements(rune_resolve_attr(self, "field1"), "=", True), _then_fn0, _else_fn0)
+                    return True if _result is None else _result""");
     }
 
     // -------------------------------------------------------------------------
@@ -246,7 +250,8 @@ public class PythonConditionalExpressionTest {
                         else:
                             return _then_default()
 
-                    return _switch_fn_0()
+                    _result = _switch_fn_0()
+                    return True if _result is None else _result
             """);
     }
 
@@ -277,7 +282,7 @@ public class PythonConditionalExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(bundle, "def _then_1(item):\n            return rune_resolve_attr(item, \"salary\")");
         testUtils.assertGeneratedContainsExpectedString(bundle, "if switchAttribute is None:\n            return None");
         testUtils.assertGeneratedContainsExpectedString(bundle,
-                "if isinstance(rune_unwrap(switchAttribute), Employee):\n            return _then_1(switchAttribute)");
+                "if _builtins.isinstance(rune_unwrap(switchAttribute), Employee):\n            return _then_1(switchAttribute)");
     }
 
     /**
@@ -319,7 +324,7 @@ public class PythonConditionalExpressionTest {
         testUtils.assertGeneratedContainsExpectedString(bundle,
                 "if (caseValue := rune_resolve_attr(rune_resolve_attr(switchAttribute, \"PoweredVehicle\"), \"PetrolCar\")) is not None:\n            return _then_1(caseValue)");
         testUtils.assertGeneratedContainsExpectedString(bundle,
-                "return (15 * rune_resolve_attr(item, \"fuelCapacity\"))");
+                "return (lambda _left, _right: None if _left is None or _right is None else _left * _right)(15, rune_resolve_attr(item, \"fuelCapacity\"))");
     }
 
     // -------------------------------------------------------------------------
@@ -389,5 +394,55 @@ public class PythonConditionalExpressionTest {
                     def condition_0_OneOf(self):
                         item = self
                         return rune_check_one_of(item, 'field1', necessity=True)""");
+    }
+
+    /**
+     * An if inside a closure with a named parameter is written inline, so that its branches can
+     * use the parameter (#382).
+     */
+    @Test
+    public void testIfInClosureWithNamedParameterIsInline() {
+        String generated = testUtils.generatePythonFromString("""
+                func Call:
+                    inputs:
+                        numbers int (0..*)
+                    output:
+                        result int (0..*)
+                    add result:
+                        numbers extract n [ if n > 5 then n else 0 ]
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated,
+                "map(lambda n: if_cond_fn(rune_all_elements(n, \">\", 5), lambda: n, lambda: 0), ");
+        testUtils.assertGeneratedDoesNotContain(generated, "def _then_fn");
+    }
+
+    /**
+     * A switch is written as a function outside the closure, so it is passed the parameters of
+     * every enclosing closure (#383).
+     */
+    @Test
+    public void testSwitchInClosureIsPassedTheClosureParameters() {
+        String generated = testUtils.generatePythonFromString("""
+                type Group:
+                    numbers int (0..*)
+
+                func Call:
+                    inputs:
+                        groups Group (0..*)
+                    output:
+                        result int (0..*)
+                    add result:
+                        groups
+                            extract g [
+                                g -> numbers extract n [
+                                    n switch
+                                        1 then g -> numbers count,
+                                        default n
+                                ]
+                            ]
+                            then flatten
+                """).get("src/com/rosetta/test/model/functions/Call.py").toString();
+        testUtils.assertGeneratedContainsExpectedString(generated, "def _switch_fn_0(g, n):");
+        testUtils.assertGeneratedContainsExpectedString(generated, "lambda n: _switch_fn_0(g, n)");
     }
 }

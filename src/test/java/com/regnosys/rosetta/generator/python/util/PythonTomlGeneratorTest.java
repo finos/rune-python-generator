@@ -75,6 +75,18 @@ class PythonTomlGeneratorTest {
     }
 
     /**
+     * Generated projects require the lowest pydantic version that the runtime works with:
+     * 2.10 cannot import it, and 2.11 rejects the {@code extra} argument it passes (#373).
+     */
+    @Test
+    void testTomlRequiresPydanticTwelveOrLater() {
+        Map<String, CharSequence> python = testUtils.generatePythonFromString(MODEL);
+        String toml = python.get("pyproject.toml").toString();
+        assertTrue(toml.contains("\"pydantic>=2.12.0\""),
+                "Expected pyproject.toml to require pydantic>=2.12.0 but was:\n" + toml);
+    }
+
+    /**
      * When a namespace prefix is supplied (via the future {@code -x} CLI option),
      * the pyproject.toml project name should incorporate the prefix as the first
      * segment (e.g. {@code python-finos} for prefix {@code finos}).

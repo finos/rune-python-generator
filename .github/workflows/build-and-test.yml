@@ -16,6 +16,9 @@ on:
 
 
 
+permissions:
+  contents: read
+
 jobs:
   build-and-testExpected:
     runs-on: ubuntu-latest

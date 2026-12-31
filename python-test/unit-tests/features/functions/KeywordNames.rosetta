@@ -1,0 +1,217 @@
+namespace rosetta_dsl.test.functions.keyword_names : <"Inputs, outputs, closure parameters and attributes can have the name of a Python keyword.">
+
+metaType reference string
+
+enum Side:
+    Buy
+    Sell
+
+type Target:
+    [metadata key]
+    value int (1..1)
+
+type Flags:
+    class int (0..1)
+    match int (0..1)
+    None int (0..1)
+    pass int (0..*)
+
+type Outer:
+    class Flags (0..1)
+
+type OnlyOne:
+    class int (0..1)
+    match int (0..1)
+
+    condition Single: one-of
+
+type AtMostOne:
+    class int (0..1)
+    match int (0..1)
+
+    condition Either: optional choice class, match
+
+type Holder:
+    class Target (0..1)
+        [metadata reference]
+
+    condition HasReference:
+        class -> reference exists
+
+type Kind:
+    ^type int (0..1)
+    ^if int (0..1)
+
+type OtherKind:
+    ^type int (0..1)
+
+choice AnyKind:
+    Kind
+    OtherKind
+
+func ClassInput:
+    inputs:
+        class int (1..1)
+    output:
+        result int (1..1)
+    set result: class + 1
+
+func MatchInput:
+    inputs:
+        match int (1..1)
+    output:
+        result int (1..1)
+    set result: match + 1
+
+func UnderscoreInput:
+    inputs:
+        _ int (1..1)
+        _n int (1..1)
+    output:
+        result int (1..1)
+    set result: _ + _n
+
+func ClassOutput:
+    inputs:
+        n int (1..1)
+    output:
+        class int (1..1)
+    set class: n + 1
+    post-condition Positive:
+        class > 0
+
+func MatchOutput:
+    inputs:
+        n int (1..1)
+    output:
+        match int (0..*)
+    add match: n
+    add match: match count
+    post-condition Two:
+        match count = 2
+
+func Aliases:
+    inputs:
+        n int (1..1)
+    output:
+        result int (1..1)
+    alias class: n + 1
+    alias match: class + 1
+    set result: match
+
+func Closures:
+    inputs:
+        ns int (0..*)
+    output:
+        result int (0..*)
+    add result: ns filter not [ not > 1 ]
+    add result: ns extract match [ match * 10 ]
+    add result: ns reduce lambda, del [ lambda + del ]
+    add result: ns sort raise [ 0 - raise ]
+    add result: ns max while [ 0 - while ]
+    add result: ns min yield [ 0 - yield ]
+    add result: ns then extract assert [ if assert > 2 then assert * 100 else assert ]
+
+func Construct:
+    output:
+        result Flags (1..1)
+    set result: Flags { class: 1, match: 2, None: 3, pass: [4, 5] }
+
+func SetAttributes:
+    inputs:
+        flags Flags (0..1)
+    output:
+        result Flags (1..1)
+    set result: flags
+    set result -> class: 7
+    set result -> match: 8
+    add result -> pass: 9
+
+func SetNested:
+    inputs:
+        outer Outer (0..1)
+    output:
+        class Outer (1..1)
+    set class: outer
+    set class -> class -> class: 7
+    add class -> class -> pass: 9
+
+func BuildNested:
+    output:
+        class Outer (1..1)
+    set class -> class -> class: 7
+    add class -> class -> pass: [8, 9]
+
+func Read:
+    inputs:
+        flags Flags (0..1)
+    output:
+        result int (0..*)
+    add result: flags -> class
+    add result: flags -> match
+    add result: flags -> None
+    add result: flags -> pass
+
+func IsOnlyOne:
+    inputs:
+        value OnlyOne (0..1)
+    output:
+        result boolean (0..1)
+    set result: value one-of
+
+func ByReference:
+    inputs:
+        holders Holder (0..*)
+    output:
+        result Target (0..*)
+    set result: holders extract class then filter reference exists
+
+func Dispatch:
+    inputs:
+        match Side (1..1)
+        class int (1..1)
+    output:
+        return int (1..1)
+
+func Dispatch(match: Side -> Buy):
+    set return: class + 1
+
+func Dispatch(match: Side -> Sell):
+    set return: class - 1
+
+func Calls:
+    inputs:
+        class int (1..1)
+    output:
+        result int (1..1)
+    set result: ClassInput(MatchInput(class))
+
+func TypeInput:
+    inputs:
+        ^type int (1..1)
+        ^if int (1..1)
+    output:
+        result Kind (1..1)
+    set result: Kind { ^type: ^type, ^if: ^if }
+
+func ReadType:
+    inputs:
+        kind Kind (0..1)
+    output:
+        result int (0..*)
+    add result: kind -> ^type
+    add result: kind -> ^if
+
+func OnlyType:
+    inputs:
+        kind Kind (0..1)
+    output:
+        result boolean (0..1)
+    set result: kind -> ^type only exists
+
+func TypeOfAny:
+    inputs:
+        kind AnyKind (0..1)
+    output:
+        result int (0..1)
+    set result: kind ->> ^type

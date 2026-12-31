@@ -87,7 +87,9 @@ public final class PythonCodeGeneratorUtil {
                 import decimal as _decimal
                 import functools
                 import inspect
+                import re as _re
                 import sys
+                import zoneinfo as _zoneinfo
                 from decimal import Decimal
                 from typing import Annotated, ClassVar, Optional
 
@@ -213,7 +215,7 @@ public final class PythonCodeGeneratorUtil {
                 version = "%s"
                 %srequires-python = ">= 3.11"
                 dependencies = [
-                   "pydantic>=2.10.3",
+                   "pydantic>=2.12.0",
                    "rune.runtime>=3.1.0,<4.0.0"
                 ]
                 readme = "README.md"

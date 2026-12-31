@@ -1,0 +1,19 @@
+namespace rosetta_dsl.test.functions.library_function_name : <"generate Python unit tests from Rosetta.">
+
+// This Max has the name of a library function but a different result, so a call shows which ran.
+
+func Max:
+    inputs:
+        a int (1..1)
+        b int (1..1)
+    output:
+        result int (1..1)
+    set result: a + b
+
+func UsesOwnMax:
+    inputs:
+        a int (1..1)
+        b int (1..1)
+    output:
+        result int (1..1)
+    set result: Max(a, b)
